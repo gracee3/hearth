@@ -58,6 +58,19 @@ class InstallerTests(unittest.TestCase):
         self.assertIn("IdentitiesOnly=yes", call["args"])
         self.assertEqual(call["script"], (ROOT / "scripts/discover-wifi.sh").read_text())
 
+    def test_browser_modes_transfer_reviewed_payload(self):
+        for mode in ('check', 'plan', 'apply', 'rollback'):
+            with self.subTest(mode=mode):
+                result = self.invoke('--browser', '--' + mode, 'admin@pi.local')
+                self.assertEqual(result.returncode, 0, result.stderr)
+                call = json.loads(self.capture.read_text())
+                payload = json.loads(call['script'])
+                self.assertEqual(payload['mode'], mode)
+                self.assertEqual(payload['lock']['playwright'], '1.65.2')
+                self.assertEqual(payload['source'], (ROOT / 'scripts/provision-browser.py').read_text())
+                self.assertIn('sudo -n python3 -c', call['args'][-1])
+                self.assertEqual(subprocess.run(['bash', '-n', '-c', call['args'][-1]], capture_output=True).returncode, 0)
+
     def test_invalid_requests_never_invoke_ssh(self):
         for args in (
             ["--apply", "admin@pi.local"],

@@ -75,7 +75,7 @@ ssh hearthadmin@"$PI" 'sudo -v; ip -4 route; getent hosts deb.debian.org'
 
 The installer will configure the hostname hearth. Verify key authentication before disabling password authentication. Keep the provisioning connection active until private LAN management is verified. After handoff, remove the temporary laptop profile with `sudo nmcli connection delete hearth-provision`.
 
-## Read-only provisioning and planned apply
+## Read-only base provisioning and optional browser apply
 
 Read-only checks and discovery are implemented. Supply an identity explicitly when its filename is not one OpenSSH selects by default:
 
@@ -87,7 +87,7 @@ Read-only checks and discovery are implemented. Supply an identity explicitly wh
 
 Use the existing administrative username and hostname. These commands require an already trusted SSH host key and do not install anything. Wi-Fi hardware discovery exits with status 2 when no USB radio is detected; this can also mean an enumerated USB device lacks a working driver. It does not scan SSIDs or attempt a connection.
 
-The future apply interface remains unimplemented:
+Base routing apply remains unimplemented. The commands below describe that future interface:
 
 ```sh
 git clone git@github.com:gracee3/hearth.git
@@ -97,7 +97,7 @@ cd hearth
 ./install.sh --apply admin@hearth.local
 ```
 
-The workstation entry point currently transfers only read-only Bash checks over SSH. The intended apply workflow will transfer version-controlled configuration, with backups and rollback. No preinstalled agent, Ansible, containers or desktop required. Never disable SSH host-key verification or store credentials in the repository.
+The workstation entry point transfers read-only Bash checks for base modes. Optional `--browser` provisioning transfers a reviewed Python payload over verified SSH to passwordless sudo; see [browser provisioning](BROWSER_PROVISIONING.md) for working plan/check/apply/rollback commands. The intended apply workflow will transfer version-controlled configuration, with backups and rollback. No preinstalled agent, Ansible, containers or desktop required. Never disable SSH host-key verification or store credentials in the repository.
 
 ## Stages
 
@@ -113,4 +113,4 @@ The workstation entry point currently transfers only read-only Bash checks over 
 
 Require repeatable/idempotent operation, clear errors, configuration backups and rollback. Preserve the current SSH path until a replacement management connection is verified. Use a timed rollback for disruptive networking changes; do not turn the provisioning Ethernet into a restricted WAN until the administrator has confirmed access over the private LAN. Remove temporary provisioning access at completion. Reboots must be explicit and recoverable. Do not assume interface names or overwrite unrelated configuration silently.
 
-Initial implementation should be read-only preflight/discovery, then package setup, followed by staged networking. The commands above are an interface specification, not a working installer yet.
+Initial implementation should be read-only preflight/discovery, then package setup, followed by staged networking. The base `--apply` command above is an interface specification. Optional browser provisioning is implemented independently.

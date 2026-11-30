@@ -93,6 +93,8 @@ Dashboard shows per-WAN state, portal recognition, required actions, review/appr
 
 ## Implementation milestones
 
+Milestones 1–2 are implemented and verified on the Pi; see [the provisioning guide](BROWSER_PROVISIONING.md) and [observed inventory](../provision/observed-pi.json). Remaining milestones are pending. No live portal forms were submitted during provisioning.
+
 1. Install and verify pinned browser environment on Pi; commit actual provisioning decisions and inventory summary; no live portal submission yet.
 2. Add idempotent provisioning module, lock/manifest and tests; keep base installer lightweight.
 3. Implement WAN-bound detection and isolated browser worker; offline fixture tests.

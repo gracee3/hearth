@@ -1,5 +1,7 @@
 # Verified system maintenance
 
+Optional browser provisioning was subsequently completed on 2026-11-30 without additional APT packages. See [the provisioning record](BROWSER_PROVISIONING.md) for pinned artifacts, sandbox validation, storage usage and rollback. Portal automation remains pending.
+
 ## 2026-11-30: system updates and temporary upstream access
 
 This records maintenance performed after the [initial cleanup](BASELINE.md), [dashboard deployment](DASHBOARD.md) and [shared trusted LAN setup](TRUSTED_LAN.md). It is an observed machine state, not a general installer or a captive-portal profile.

@@ -6,6 +6,7 @@ The current Pi has a headless networkd baseline, a shared trusted Ethernet/**Hea
 
 - [Project specification](docs/PROJECT_SPEC.md)
 - [Captive portal automation and reproducible browser provisioning](docs/CAPTIVE_PORTALS.md)
+- [Installed browser capability and rollback](docs/BROWSER_PROVISIONING.md) — provisioning only; portal automation pending
 - [Verified Pi baseline](docs/BASELINE.md)
 - [Latest verified system update and maintenance state](docs/MAINTENANCE.md) — Debian 13.8, kernel 6.18.60
 - [Trusted USB Ethernet LAN and cable handoff](docs/USB_LAN.md)
@@ -20,6 +21,6 @@ The current Pi has a headless networkd baseline, a shared trusted Ethernet/**Hea
 ./install.sh --wifi-discover --identity ~/.ssh/id_ed25519_hearth admin@rpiiv.local
 ```
 
-Substitute the existing administrative username. Discovery does not scan nearby networks, change interfaces, install packages, or download updates. `--apply` remains unimplemented.
+Substitute the existing administrative username. Discovery does not scan nearby networks, change interfaces, install packages, or download updates. Base `--apply` remains unimplemented. Optional pinned browser provisioning supports `--browser --plan`, `--browser --apply`, `--browser --check` and `--browser --rollback`; see the browser provisioning guide.
 
 Tests require only workstation Python: `python3 -m unittest discover -s tests -v`. The optional dashboard uses the Pi's existing Python standard library and locally served HTML/CSS/JS; no frontend build or package download is required.

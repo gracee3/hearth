@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "platform": {
+    "os": "debian",
+    "major": "13",
+    "architecture": "aarch64",
+    "python": "3.13"
+  },
+  "playwright": "1.65.2",
+  "browser": {
+    "name": "chromium-headless-shell",
+    "version": "159.0.8154.6",
+    "revision": "1255"
+  },
+  "wheels": [
+    {
+      "name": "playwright",
+      "version": "1.65.2",
+      "filename": "playwright-1.65.2-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+      "url": "https://files.pythonhosted.org/packages/e8/eb/378dbf6da1a76aea9aa9ec3f39b60a03651a8f32ce8b7ca5a8a890b4d21c/playwright-1.65.2-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+      "size": 53146329,
+      "sha256": "dd3e54b6a926fc6510f272797eec0707dc34ae04d564e74a7056c4a813e53270"
+    },
+    {
+      "name": "greenlet",
+      "version": "3.5.6",
+      "filename": "greenlet-3.5.6-cp313-cp313-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+      "url": "https://files.pythonhosted.org/packages/eb/c3/58187858df41354a11e6a55b421e7af9059798abdab3a384cc51b8567c38/greenlet-3.5.6-cp313-cp313-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+      "size": 614356,
+      "sha256": "c75116c9de79949de23006e2d9b35ee82874c594fcf5c0311b439acaa14b8441"
+    }
+  ],
+  "apt_packages": [
+    "libasound2t64",
+    "libatk-bridge2.0-0t64",
+    "libatk1.0-0t64",
+    "libatspi2.0-0t64",
+    "libcairo2",
+    "libcups2t64",
+    "libdbus-1-3",
+    "libdrm2",
+    "libgbm1",
+    "libglib2.0-0t64",
+    "libnspr4",
+    "libnss3",
+    "libpango-1.0-0",
+    "libx11-6",
+    "libxcb1",
+    "libxcomposite1",
+    "libxdamage1",
+    "libxext6",
+    "libxfixes3",
+    "libxkbcommon0",
+    "libxrandr2",
+    "python3-venv",
+    "libatomic1",
+    "libfontconfig1",
+    "libfreetype6",
+    "fonts-liberation"
+  ],
+  "archives": [
+    {
+      "name": "chromium-headless-shell",
+      "revision": "1255",
+      "filename": "chrome-headless-shell-linux-arm64.zip",
+      "url": "https://cdn.playwright.dev/builds/cft/159.0.8154.6/linux-arm64/chrome-headless-shell-linux-arm64.zip",
+      "size": 130286843,
+      "sha256": "e1262e9f4f244c441dcb54aa0e9abe4cf7b266ab02dc666fd975bd55aba9b3dc",
+      "hash_provenance": "observed official HTTPS archive; frozen for subsequent verification"
+    },
+    {
+      "name": "ffmpeg",
+      "revision": "1013",
+      "filename": "ffmpeg-linux-arm64.zip",
+      "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/ffmpeg/1013/ffmpeg-linux-arm64.zip",
+      "size": 2037513,
+      "sha256": "457360e803a7d8d5f8f7f5ecf562b2d338f6b4f7f86339d0c31938a451e8878b",
+      "hash_provenance": "observed official HTTPS archive; frozen for subsequent verification"
+    }
+  ],
+  "dependency_policy": {
+    "source": "Pinned ARM64 wheel coreBundle.js: Debian 13 chromium libraries; basic font libraries/fonts retained.",
+    "excluded": "Generic tools group: Xvfb/display-server dependencies and additional language font bundles. Headless sandbox smoke must pass."
+  }
+}
