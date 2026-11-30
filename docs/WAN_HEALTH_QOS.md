@@ -40,7 +40,7 @@ python3 -B scripts/provision-wan-health.py check
 sudo python3 -B scripts/provision-wan-health.py rollback
 ```
 
-Plan and check read deployment state. Apply checks that native tools already exist, refuses unmanaged unit paths, verifies staged systemd units, runs an initial sample and enables the timer after successful snapshot validation. A valid all-absent snapshot passes. Identical healthy apply performs no file changes or service restarts. The feature lock serializes apply and rollback at `/opt/hearth/.wan-health-deploy.lock`. Schedule Pi changes serially with other agents.
+Plan and check read deployment state. Apply checks that native tools already exist, refuses unmanaged unit paths, verifies staged systemd units, runs an initial sample and enables the timer after successful snapshot validation. A valid all-absent snapshot passes. Identical healthy apply performs no file changes or service restarts. The feature lock serializes apply and rollback at `/opt/hearth/.captive-deploy.lock`. Schedule Pi changes serially with other agents.
 
 The sampler code, target and ownership manifest live in `/opt/hearth/wan-health`; units live in `/etc/systemd/system`. The manifest records SHA-256 digests. Failed activation removes newly installed owned files after stopping the sampler. Explicit rollback stops both units, clears sampler runtime state and removes its owned files. Roll back and reapply to change the target or update the installed package. Resolve ownership conflicts or drift manually before retrying. The installer has no route, firewall, DNS, interface or package operations.
 

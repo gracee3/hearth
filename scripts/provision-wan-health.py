@@ -182,7 +182,7 @@ def main():
             parent = install.base.parent.lstat()
             if not stat.S_ISDIR(parent.st_mode) or parent.st_uid != 0 or parent.st_mode & 0o022:
                 raise RuntimeError("Deployment parent must be a root-owned directory without group/other write access")
-            lock_path = install.base.parent / ".wan-health-deploy.lock"
+            lock_path = install.base.parent / ".captive-deploy.lock"
             with os.fdopen(os.open(lock_path, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600), "a") as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 result = install.apply(args.target) if args.mode == "apply" else install.rollback()
