@@ -4,6 +4,8 @@ Observed over SSH on 2026-11-30, including two successful reboots during the net
 
 This is the snapshot immediately after headless cleanup. The subsequent [trusted USB LAN configuration](USB_LAN.md) supersedes the management/service state below and records detection of both new USB adapters.
 
+For the current OS/package versions and post-upgrade verification, see [the maintenance record](MAINTENANCE.md). This historical cleanup snapshot intentionally retains its original kernel and measurements.
+
 ## Hardware and OS
 
 | Item | Observed state |

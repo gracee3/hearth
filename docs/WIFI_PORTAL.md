@@ -1,6 +1,6 @@
 # Alfa Wi-Fi uplink and local administration
 
-Status: architecture and future plan, 2026-11-30. An initial [local dashboard](DASHBOARD.md) is now deployed, with live scanning, connection controls and IPv4 routing configuration. The Alfa enumerates as USB `0e8d:7961` with `mt7921u`; its stable name is now `wan-wifi`. Successful real-network authentication and internet access remain unverified. The details below include future work; DASHBOARD.md records the implemented scope.
+Status: architecture and future plan, 2026-11-30. An initial [local dashboard](DASHBOARD.md) is deployed, with live scanning, connection controls and IPv4 routing configuration. The Alfa enumerates as USB `0e8d:7961` with `mt7921u`; its stable name is `wan-wifi`. [Maintenance testing](MAINTENANCE.md) verified an open upstream, a temporary authorized captive login and direct Pi internet access. Real WPA2/WPA3 authentication, LAN-client internet forwarding and reusable portal automation remain pending. The details below include future work; DASHBOARD.md records the implemented scope.
 
 ## User flow
 
@@ -47,7 +47,7 @@ If the adapter is absent, the portal must say so and leave LAN services running.
 
 ## Local UI and API design
 
-An optional small web interface complements the planned `hearthctl`. Use plain HTML5, CSS and JavaScript, responsive layout, no frontend build step, and no remotely hosted assets. The bootstrap implementation uses the already-installed Python standard library with separated unprivileged HTTP/helper services. A native Rust service/API remains the longer-term direction. No desktop, browser, Node.js stack or Python web framework is installed on the Pi.
+An optional small web interface complements the planned `hearthctl`. Use plain HTML5, CSS and JavaScript, responsive layout, no frontend build step, and no remotely hosted assets. The implementation uses the already-installed Python standard library with separated unprivileged HTTP/helper services. The approved [captive-portal design](CAPTIVE_PORTALS.md) keeps Python for the application and defers a Rust migration unless justified. Its optional pinned browser capability is not yet installed; no desktop, standalone Node.js stack or Python web framework is installed on the Pi.
 
 The first screen should show:
 

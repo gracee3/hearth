@@ -2,11 +2,12 @@
 
 Portable, private household networking on a Raspberry Pi 4. Home is wherever you connect.
 
-The current Pi has a headless networkd baseline, a shared trusted Ethernet/**Hearth** Wi-Fi LAN at `10.42.0.1`, and a local HTTPS dashboard for Alfa Wi-Fi scanning/connection. IPv4 LAN-to-Alfa routing/NAT is configured; successful upstream authentication and provider login still need field verification. The complete multi-WAN appliance remains under development.
+The current Pi has a headless networkd baseline, a shared trusted Ethernet/**Hearth** Wi-Fi LAN at `10.42.0.1`, and a local HTTPS dashboard for Alfa Wi-Fi scanning/connection. Open upstream Wi-Fi, one authorized temporary portal acceptance, and direct Pi internet access have been verified. IPv4 LAN-to-Alfa routing/NAT is configured; LAN-client internet forwarding and real WPA2/WPA3 authentication remain field checks. The complete multi-WAN appliance remains under development.
 
 - [Project specification](docs/PROJECT_SPEC.md)
 - [Captive portal automation and reproducible browser provisioning](docs/CAPTIVE_PORTALS.md)
 - [Verified Pi baseline](docs/BASELINE.md)
+- [Latest verified system update and maintenance state](docs/MAINTENANCE.md) — Debian 13.8, kernel 6.18.60
 - [Trusted USB Ethernet LAN and cable handoff](docs/USB_LAN.md)
 - [Current shared trusted Ethernet/Wi-Fi LAN](docs/TRUSTED_LAN.md)
 - [Use the Wi-Fi dashboard](docs/DASHBOARD.md) — `https://10.42.0.1:8443/`

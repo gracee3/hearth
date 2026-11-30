@@ -73,4 +73,6 @@ On the actual Pi, HTTPS certificate validation, authentication, static assets, s
 
 A real Chromium session loaded the page and rendered live scan results without JavaScript initialization errors. Desktop and mobile layouts were checked; mobile had no horizontal overflow. Firewall/dnsmasq syntax checks passed and services reported no failures.
 
-Successful authentication to a real WPA2/WPA3 AP, DHCP/NAT internet traffic, provider captive login and reboot recovery with a saved real profile still need field verification. They cannot be established by scanning or capability advertisement alone. The current status deliberately says internet unverified.
+Subsequent [maintenance testing](MAINTENANCE.md) verified association/DHCP on an open upstream, a one-off authorized portal acceptance, and direct HTTP/HTTPS internet access from the Pi. The session was recreated after a system-upgrade reboot without saving its profile. This did not use Playwright or implement reusable portal automation.
+
+Successful authentication to a real WPA2/WPA3 AP, LAN-client internet forwarding/NAT and reboot recovery with a saved real profile still need field verification. They cannot be established by scanning or direct Pi internet access alone. The dashboard status deliberately continues to say internet unverified; no automatic reachability detector has been added.

@@ -1,6 +1,6 @@
 # Hearth — Project Specification
 
-Status: Headless baseline and USB LAN verified; initial Alfa dashboard deployed and live scanning tested, 2026-11-30. Real upstream authentication/routing still needs field verification. See [the baseline](BASELINE.md), [dashboard implementation](DASHBOARD.md), and [portal plan](WIFI_PORTAL.md) for observed state versus planned work.
+Status: Shared trusted LAN and Alfa dashboard deployed, 2026-11-30. Open upstream association, one temporary authorized captive login and direct Pi internet access verified; real WPA2/WPA3 authentication and LAN-client internet forwarding remain field checks. The system is updated to Debian 13.8/kernel 6.18.60. See [maintenance](MAINTENANCE.md), [dashboard implementation](DASHBOARD.md), and [approved captive-portal design](CAPTIVE_PORTALS.md) for observed state versus planned work.
 
 > Home is wherever you connect.
 
@@ -21,7 +21,7 @@ Hearth is a portable, private, energy-aware household infrastructure platform. I
 
 ## Base platform
 
-Raspberry Pi 4, Raspberry Pi OS Lite 64-bit (Debian-based), stock kernel and firmware, ARM64, systemd, APT, ext4, SSH administration. Hostname: hearth. No desktop, display server, Docker, Kubernetes or Node.js. Prefer native Rust binaries and eventual .deb packaging. The optional bootstrap dashboard deliberately uses Python already present in Raspberry Pi OS, with no added framework; a mandatory Python runtime for the future core daemon is not planned. A future bootable HearthOS image is a deployment option, not a separate distribution to maintain.
+Raspberry Pi 4, Raspberry Pi OS Lite 64-bit (Debian-based), stock kernel and firmware, ARM64, systemd, APT, ext4, SSH administration. Planned hostname: hearth; current hostname: rpiiv. No desktop, display server, Docker, Kubernetes or standalone Node.js/npm. Keep Python for the application as approved in [CAPTIVE_PORTALS.md](CAPTIVE_PORTALS.md); Rust migration is deferred unless justified. The dashboard currently uses the OS Python standard library without an added web framework. The optional Playwright/headless-shell capability is specified but not provisioned. A future bootable HearthOS image is a deployment option, not a separate distribution to maintain.
 
 ## Initial hardware and network topology
 
@@ -73,7 +73,7 @@ Illustrative priority: public Wi-Fi, dedicated cellular, Android tether, satelli
 
 ## Hearth software
 
-Start with native configuration and installation scripts; introduce Rust only where dynamic orchestration adds value.
+Use native Linux configuration and installation scripts, with Python for the application. Keep the browser capability optional and follow the approved captive-portal provisioning contract; a Rust migration requires separate justification.
 
 - hearthd: health checks, failover, routing policy, bandwidth accounting, power policy, configuration validation and status.
 - hearthctl: local CLI for status, WAN listing/preference/enable/disable, Wi-Fi scanning and connection, traffic, power and configuration validation.
@@ -94,7 +94,7 @@ Measure baseline and per-uplink power consumption; account for USB tether chargi
 3. Implement optional local Wi-Fi administration and validate Alfa upstream association, routing and captive-portal browser login. Then integrate Starlink, MR6500 and Android tether individually and concurrently.
 4. Implement priority routing, health checks, failover, captive portal handling and recovery.
 5. Add DNS blocking, traffic accounting, shaping and metered policies.
-6. Introduce lightweight Rust daemon and CLI, package installation/removal and automated tests.
+6. Extend Python orchestration and CLI, reproducible optional provisioning, package installation/removal and automated tests; defer Rust migration unless justified.
 7. Measure power, optimize energy policy and test unattended operation.
 8. Future optional local storage, backups, offline educational library, media, power monitoring and bootable image. The local web UI remains optional; no desktop environment is required.
 
