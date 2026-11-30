@@ -1,0 +1,29 @@
+#!/usr/sbin/nft -f
+# IPv4 Alfa router, with administration restricted to the trusted USB LAN.
+flush ruleset
+table inet hearth {
+    chain input {
+        type filter hook input priority filter; policy drop;
+        ct state invalid drop
+        iifname "lo" accept
+        ct state established,related accept
+        iifname "lan-usb" accept
+        iifname { "eth0", "wan-wifi" } udp sport 67 udp dport 68 accept
+        meta l4proto { icmp, ipv6-icmp } accept
+    }
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+        ct state invalid drop
+        iifname "lan-usb" oifname "wan-wifi" ip saddr 10.42.0.0/24 accept
+        iifname "wan-wifi" oifname "lan-usb" ct state established,related accept
+    }
+    chain output {
+        type filter hook output priority filter; policy accept;
+    }
+}
+table ip hearth_nat {
+    chain postrouting {
+        type nat hook postrouting priority srcnat; policy accept;
+        ip saddr 10.42.0.0/24 oifname "wan-wifi" masquerade
+    }
+}

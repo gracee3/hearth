@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Hearth · Wi-Fi</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><a class="brand" href="/">hearth<span>●</span></a><span class="tag">Local administration</span></header>
+    <section class="intro"><p class="eyebrow">YOUR CONNECTION, WHEREVER YOU ARE</p><h1>Find your way online.</h1><p>Join an external Wi-Fi network through the Alfa. Your private Hearth connection stays available.</p></section>
+    <section class="status-grid" aria-label="Connection status">
+      <article class="card"><p class="eyebrow">PRIVATE LAN</p><h2>Connected to Hearth</h2><p>Management address <strong>10.42.0.1</strong></p></article>
+      <article class="card"><p class="eyebrow">ALFA WI-FI UPLINK</p><h2 id="state">Checking adapter…</h2><p id="connection">Waiting for status</p><p id="address"></p><button class="quiet" id="disconnect" type="button">Disconnect uplink</button></article>
+    </section>
+    <p id="message" class="message" role="status" aria-live="polite"></p>
+    <section class="card networks"><div class="section-title"><div><p class="eyebrow">NEARBY NETWORKS</p><h2>Choose a Wi-Fi network</h2></div><button id="scan" type="button">Scan networks</button></div><p class="muted">Scans run only when requested. WPA2 Personal, WPA3 Personal, and open networks are supported.</p><ul id="networks" class="network-list"><li class="empty">Scan to see nearby networks.</li></ul></section>
+    <section class="card"><p class="eyebrow">CONNECT</p><h2 id="form-title">Network details</h2><form id="connect-form">
+      <label for="ssid">Network name (SSID)</label><input id="ssid" name="ssid" maxlength="32" autocomplete="off" required placeholder="Select a network above, or enter a hidden SSID">
+      <label for="security">Security</label><select id="security"><option value="wpa2">WPA2 Personal</option><option value="wpa3">WPA3 Personal</option><option value="open">Open · no Wi-Fi password</option></select>
+      <div id="password-field"><label for="password">Wi-Fi password</label><div class="password-row"><input id="password" type="password" autocomplete="new-password" spellcheck="false"><button id="show-password" type="button" class="quiet" aria-pressed="false">Show</button></div><p class="muted">8–63 bytes. Saved on the Pi after a successful connection.</p></div>
+      <button type="submit" id="connect">Connect through Alfa</button><p class="muted">A failed attempt restores the previous profile if available. Connecting can take up to a minute.</p>
+    </form></section>
+    <section class="card"><p class="eyebrow">LIBRARY OR CAMPSITE SIGN-IN</p><h2>Connected, but need a login page?</h2><p>Wi-Fi association does not prove internet access. The provider may require its own browser sign-in.</p><ol><li>Connect the Alfa to the provider’s network above.</li><li>Disconnect the laptop’s other Wi-Fi connection so browser traffic uses Hearth’s wired LAN.</li><li><a href="http://neverssl.com/" target="_blank" rel="noopener noreferrer">Open the provider sign-in path</a> in a new tab.</li></ol><p class="muted">This opens a small external HTTP page that can trigger the provider’s redirect. Hearth never collects the provider’s account login. Some providers may require a different sign-in flow.</p></section>
+    <footer>Local assets. No cloud dashboard. No automatic speed tests.</footer>
+  </main>
+</body>
+</html>

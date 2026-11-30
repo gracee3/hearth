@@ -1,0 +1,22 @@
+[Unit]
+Description=Hearth trusted LAN HTTPS Wi-Fi dashboard
+After=systemd-networkd.service hearth-wifi.service
+Wants=hearth-wifi.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=hearth-web
+Group=hearth-web
+ExecStart=/usr/bin/python3 -B /usr/local/lib/hearth/server.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

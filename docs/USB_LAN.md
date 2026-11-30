@@ -2,6 +2,8 @@
 
 Configured and verified on the existing Pi on 2026-11-30. This is a local management LAN; upstream Wi-Fi and internet forwarding are separate milestones.
 
+This records the management-only handoff. The later [dashboard deployment](DASHBOARD.md) keeps the same LAN address but enables LAN DNS, gateway advertisement and restricted IPv4 forwarding/NAT through the Alfa. It also changes the laptop profile to accept that gateway at a lower priority than existing Wi-Fi. Use the dashboard document for current behavior.
+
 ## Hardware and addressing
 
 | Role | Observed hardware | Interface | Configuration |

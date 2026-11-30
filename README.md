@@ -2,11 +2,12 @@
 
 Portable, private household networking on a Raspberry Pi 4. Home is wherever you connect.
 
-The current Pi has a verified headless baseline using systemd-networkd and systemd-resolved, plus a trusted USB Ethernet management LAN at `10.42.0.1`. The repository provides configuration templates, read-only SSH preflight and hardware discovery; it does not yet deploy the complete router or a web portal.
+The current Pi has a headless networkd baseline, a trusted USB Ethernet LAN at `10.42.0.1`, and a local HTTPS dashboard for Alfa Wi-Fi scanning/connection. IPv4 LAN-to-Alfa routing/NAT is configured; successful upstream authentication and provider login still need field verification. The complete multi-WAN appliance remains under development.
 
 - [Project specification](docs/PROJECT_SPEC.md)
 - [Verified Pi baseline](docs/BASELINE.md)
 - [Trusted USB Ethernet LAN and cable handoff](docs/USB_LAN.md)
+- [Use the Wi-Fi dashboard](docs/DASHBOARD.md) — `https://10.42.0.1:8443/`
 - [Installation and SSH provisioning](docs/INSTALL.md)
 - [Alfa Wi-Fi and local admin portal plan](docs/WIFI_PORTAL.md)
 
@@ -17,3 +18,5 @@ The current Pi has a verified headless baseline using systemd-networkd and syste
 ```
 
 Substitute the existing administrative username. Discovery does not scan nearby networks, change interfaces, install packages, or download updates. `--apply` remains unimplemented.
+
+Tests require only workstation Python: `python3 -m unittest discover -s tests -v`. The optional dashboard uses the Pi's existing Python standard library and locally served HTML/CSS/JS; no frontend build or package download is required.

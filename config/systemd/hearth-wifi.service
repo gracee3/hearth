@@ -1,0 +1,24 @@
+[Unit]
+Description=Hearth local Wi-Fi control helper
+After=hearth-wpa.service
+Wants=hearth-wpa.service
+
+[Service]
+Type=simple
+User=hearth-wifi
+Group=hearth-web
+SupplementaryGroups=hearth-wifi
+RuntimeDirectory=hearth-wifi
+RuntimeDirectoryMode=0750
+ExecStart=/usr/bin/python3 -B /usr/local/lib/hearth/wifi.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

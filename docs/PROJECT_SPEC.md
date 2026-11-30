@@ -1,6 +1,6 @@
 # Hearth — Project Specification
 
-Status: Headless Pi baseline verified; Alfa uplink and optional local web administration are the next milestones, 2026-11-30. See [the baseline](BASELINE.md) and [the Wi-Fi portal plan](WIFI_PORTAL.md) for observed state versus planned work.
+Status: Headless baseline and USB LAN verified; initial Alfa dashboard deployed and live scanning tested, 2026-11-30. Real upstream authentication/routing still needs field verification. See [the baseline](BASELINE.md), [dashboard implementation](DASHBOARD.md), and [portal plan](WIFI_PORTAL.md) for observed state versus planned work.
 
 > Home is wherever you connect.
 
@@ -21,7 +21,7 @@ Hearth is a portable, private, energy-aware household infrastructure platform. I
 
 ## Base platform
 
-Raspberry Pi 4, Raspberry Pi OS Lite 64-bit (Debian-based), stock kernel and firmware, ARM64, systemd, APT, ext4, SSH administration. Hostname: hearth. No desktop, display server, Docker, Kubernetes, Node.js or mandatory Python runtime for Hearth itself. Prefer native Rust binaries and eventual .deb packaging. A future bootable HearthOS image is a deployment option, not a separate distribution to maintain.
+Raspberry Pi 4, Raspberry Pi OS Lite 64-bit (Debian-based), stock kernel and firmware, ARM64, systemd, APT, ext4, SSH administration. Hostname: hearth. No desktop, display server, Docker, Kubernetes or Node.js. Prefer native Rust binaries and eventual .deb packaging. The optional bootstrap dashboard deliberately uses Python already present in Raspberry Pi OS, with no added framework; a mandatory Python runtime for the future core daemon is not planned. A future bootable HearthOS image is a deployment option, not a separate distribution to maintain.
 
 ## Initial hardware and network topology
 

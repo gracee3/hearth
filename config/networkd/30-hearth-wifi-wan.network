@@ -1,0 +1,17 @@
+[Match]
+Name=wan-wifi
+Driver=mt7921u
+
+[Link]
+RequiredForOnline=no
+
+[Network]
+DHCP=ipv4
+IPv6AcceptRA=no
+LinkLocalAddressing=no
+
+[DHCPv4]
+ClientIdentifier=mac
+RouteMetric=600
+UseDNS=yes
+UseDomains=route

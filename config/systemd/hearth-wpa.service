@@ -1,0 +1,19 @@
+[Unit]
+Description=Hearth Alfa Wi-Fi station
+After=systemd-networkd.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+RuntimeDirectory=hearth-wpa
+RuntimeDirectoryMode=0750
+Group=hearth-wifi
+ExecStartPre=/usr/bin/python3 -c "from pathlib import Path; [p.write_text('0') for p in Path('/sys/class/net/wan-wifi/phy80211').glob('rfkill*/soft')]"
+ExecStart=/usr/sbin/wpa_supplicant -iwan-wifi -Dnl80211 -c/etc/wpa_supplicant/wpa_supplicant-wan-wifi.conf
+Restart=on-failure
+RestartSec=5
+ProtectHome=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

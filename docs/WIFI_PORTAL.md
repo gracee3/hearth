@@ -1,6 +1,6 @@
 # Alfa Wi-Fi uplink and local administration
 
-Status: proposed portal design, 2026-11-30. The Alfa now enumerates as USB `0e8d:7961` with the stock `mt7921u` driver, and the ASIX USB adapter supplies the [trusted Ethernet LAN](USB_LAN.md). The marketed Alfa model, upstream association and internet access remain unverified. No admin portal is deployed.
+Status: architecture and future plan, 2026-11-30. An initial [local dashboard](DASHBOARD.md) is now deployed, with live scanning, connection controls and IPv4 routing configuration. The Alfa enumerates as USB `0e8d:7961` with `mt7921u`; its stable name is now `wan-wifi`. Successful real-network authentication and internet access remain unverified. The details below include future work; DASHBOARD.md records the implemented scope.
 
 ## User flow
 
@@ -47,7 +47,7 @@ If the adapter is absent, the portal must say so and leave LAN services running.
 
 ## Local UI and API design
 
-An optional small web interface complements `hearthctl`; CLI operation remains supported. Use plain HTML5, CSS and JavaScript, responsive layout, no frontend build step, and no remotely hosted assets. Introduce a small native Rust service/API when implementing the backend, consistent with the project runtime goals. Installing a desktop, browser, Node.js stack or Python web framework on the Pi is unnecessary.
+An optional small web interface complements the planned `hearthctl`. Use plain HTML5, CSS and JavaScript, responsive layout, no frontend build step, and no remotely hosted assets. The bootstrap implementation uses the already-installed Python standard library with separated unprivileged HTTP/helper services. A native Rust service/API remains the longer-term direction. No desktop, browser, Node.js stack or Python web framework is installed on the Pi.
 
 The first screen should show:
 

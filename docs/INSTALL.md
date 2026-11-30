@@ -6,6 +6,8 @@ The existing Pi has already completed the headless cleanup and networkd migratio
 
 For the existing Pi, use the [trusted USB Ethernet LAN](USB_LAN.md) at `10.42.0.1`. The laptop is now a DHCP client on that connection; do not activate the older shared provisioning profile on the trusted LAN.
 
+The optional [Wi-Fi dashboard](DASHBOARD.md) is installed at `https://10.42.0.1:8443/`. Its targeted installer is `scripts/install-portal.sh`, run as root on the already-prepared Pi; this does not implement a general `--apply` workflow.
+
 ## Prepare target (skip flashing for an existing compatible installation)
 
 Download the Raspberry Pi OS Lite (64-bit) .img.xz and matching SHA-256 checksum from the [official OS download page](https://www.raspberrypi.com/software/operating-systems/). Copy the actual image URL and checksum from that page.

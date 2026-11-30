@@ -1,0 +1,5 @@
+# Installed with mode 0600. Never commit the live file after saving profiles.
+ctrl_interface=DIR=/run/hearth-wpa GROUP=hearth-wifi
+update_config=1
+country=US
+sae_pwe=2

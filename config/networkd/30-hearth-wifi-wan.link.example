@@ -1,0 +1,7 @@
+# Substitute the Alfa's verified permanent MAC before installing.
+[Match]
+PermanentMACAddress=REPLACE_WITH_ADAPTER_PERMANENT_MAC
+Driver=mt7921u
+
+[Link]
+Name=wan-wifi
