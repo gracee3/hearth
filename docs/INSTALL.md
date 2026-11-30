@@ -1,20 +1,73 @@
 # Installing Hearth
 
-## Prepare target
+Supported provisioning host: Linux laptop, terminal only, Wi-Fi internet uplink and dedicated Ethernet connection to the Pi. Examples assume NetworkManager on the laptop.
 
-Download [Raspberry Pi Imager](https://www.raspberrypi.com/software/) or [Raspberry Pi OS](https://www.raspberrypi.com/software/operating-systems/). Flash Raspberry Pi OS Lite (64-bit). Configure hostname `hearth`, an administrative user, locale and SSH public-key authentication. Boot the target. Existing compatible installations can be reused.
+## Prepare target (skip flashing for an existing compatible installation)
+
+Download the Raspberry Pi OS Lite (64-bit) .img.xz and matching SHA-256 checksum from the [official OS download page](https://www.raspberrypi.com/software/operating-systems/). Copy the actual image URL and checksum from that page.
+
+```sh
+curl -fL 'IMAGE_URL' -o hearth-base.img.xz
+sha256sum hearth-base.img.xz
+lsblk -p -o NAME,SIZE,MODEL,TRAN,MOUNTPOINTS
+```
+
+Compare the checksum with the published value. Identify the removable SD card, unmount its mounted partitions, and substitute its **whole-device** path below. This destroys all data on the selected device.
+
+```sh
+set -o pipefail
+xz -dc hearth-base.img.xz | sudo dd of=/dev/sdX bs=4M status=progress conv=fsync
+sync
+lsblk -f
+```
+
+Reinsert the card if necessary. Mount the FAT boot partition (substitute its actual path, e.g. /dev/mmcblk0p1 for an internal reader).
+
+```sh
+sudo mkdir -p /mnt/hearth-boot
+sudo mount /dev/sdX1 /mnt/hearth-boot
+sudo touch /mnt/hearth-boot/ssh
+printf 'hearthadmin:%s\n' "$(openssl passwd -6)" | sudo tee /mnt/hearth-boot/userconf.txt >/dev/null
+sudo umount /mnt/hearth-boot
+sync
+```
+
+Enter a strong temporary password when prompted by openssl. This uses Raspberry Pi OS first-boot user configuration; see [headless setup documentation](https://www.raspberrypi.com/documentation/computers/getting-started.html). Boot the Pi. Existing installations need only a working administrative user, SSH and Ethernet DHCP.
 
 ## Connect
 
-Connect workstation and Pi via Ethernet. Provide DHCP and internet access from the workstation, or use an existing trusted network. Linux NetworkManager example (substitute the actual interface):
+Keep laptop Wi-Fi connected to the internet. Connect the Pi directly to the laptop Ethernet port. Identify the dedicated Ethernet interface:
 
 ```sh
-sudo nmcli connection add type ethernet ifname enp3s0 con-name hearth-provision ipv4.method shared ipv6.method disabled
-sudo nmcli connection up hearth-provision
-ssh admin@hearth.local
+nmcli device status
+ip -4 route
 ```
 
-Substitute your username and, if mDNS is unavailable, the target IP. Verify the SSH host key. Target needs sudo and access to package repositories. macOS/Windows internet sharing are alternative approaches, not yet tested.
+Choose a provisioning subnet that does not overlap existing routes. Example:
+
+```sh
+ETH=enp3s0
+sudo nmcli connection add type ethernet ifname "$ETH" con-name hearth-provision ipv4.method shared ipv4.addresses 10.77.0.1/24 ipv4.never-default yes ipv6.method disabled
+sudo nmcli connection up hearth-provision
+ip -4 route
+ip neigh show dev "$ETH"
+```
+
+NetworkManager shared mode supplies DHCP, DNS forwarding and NAT through the laptop's Wi-Fi default route. If the Pi was already booted, reconnect Ethernet to trigger DHCP. Discover the Pi using its existing hostname via mDNS (if available), the neighbor table, or an optional local scan (`sudo nmap -sn 10.77.0.0/24`). A fresh image may initially use raspberrypi.local.
+
+```sh
+PI=raspberrypi.local
+ssh hearthadmin@"$PI"
+```
+
+Verify the SSH host key on first connection using a trusted local console where possible. Substitute the actual username and hostname/IP. If necessary generate an SSH key with `ssh-keygen -t ed25519`, then install it:
+
+```sh
+ssh-copy-id hearthadmin@"$PI"
+ssh hearthadmin@"$PI" 'sudo -v; ip -4 route; getent hosts deb.debian.org'
+```
+
+The installer will configure the hostname hearth. Verify key authentication before disabling password authentication. Keep the provisioning connection active until private LAN management is verified. After handoff, remove the temporary laptop profile with `sudo nmcli connection delete hearth-provision`.
 
 ## Provisioning (planned CLI, not implemented)
 
