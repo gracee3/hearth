@@ -1,6 +1,6 @@
 # Hearth — Project Specification
 
-Status: Initial design, 2026-11-30
+Status: Headless Pi baseline verified; Alfa uplink and optional local web administration are the next milestones, 2026-11-30. See [the baseline](BASELINE.md) and [the Wi-Fi portal plan](WIFI_PORTAL.md) for observed state versus planned work.
 
 > Home is wherever you connect.
 
@@ -17,7 +17,7 @@ Hearth is a portable, private, energy-aware household infrastructure platform. I
 - Portable, modular, reproducible and recoverable after abrupt power loss.
 - Minimize dependencies, background processes and SD card writes.
 - Use existing Linux primitives rather than reimplementing them.
-- CLI-first, no mandatory GUI or cloud service.
+- CLI-first, with optional locally served HTML/CSS/JavaScript administration; no desktop or cloud service required.
 
 ## Base platform
 
@@ -36,6 +36,8 @@ Raspberry Pi 4, Raspberry Pi OS Lite 64-bit (Debian-based), stock kernel and fir
 All four WANs terminate independently at the Pi. The Pi provides routing, firewall, NAT, DNS, DHCP and traffic policy to a permanent private Wi-Fi network. Proposed SSID: Hearth; subnet: 10.42.0.0/24; local name: hearth.home.arpa. Use WPA2/WPA3 as supported. Credentials must not be committed.
 
 Interface names are proposed, not observed. Verify USB network drivers (including Android and MR6500), Alfa chipset support, AP capability, simultaneous USB operation and power budget. Use persistent hardware-based interface naming where practical. Account for tethering disconnects, Android user interaction and carrier restrictions. Starlink bypass mode is optional pending testing; do not assume power savings.
+
+The first upstream integration is now the Alfa adapter. Keep the onboard radio dedicated to the private LAN so upstream scanning/reconnection does not take down management. The onboard Ethernet port currently supplies laptop provisioning access; assigning it to Starlink WAN later removes its ability to serve as a separate trusted Ethernet LAN without additional hardware or VLAN design.
 
 ## Networking requirements
 
@@ -72,6 +74,7 @@ Start with native configuration and installation scripts; introduce Rust only wh
 
 - hearthd: health checks, failover, routing policy, bandwidth accounting, power policy, configuration validation and status.
 - hearthctl: local CLI for status, WAN listing/preference/enable/disable, Wi-Fi scanning and connection, traffic, power and configuration validation.
+- Optional local web administration: offline HTML/CSS/JavaScript page for Alfa SSID selection, credential entry and connection status, backed by a narrow native API. Management remains on trusted LAN/provisioning interfaces; credentials remain outside the repository. Upstream captive-portal login is a separate provider browser flow. See [the design and acceptance criteria](WIFI_PORTAL.md).
 - TOML configuration; no hard-coded credentials.
 - systemd supervision, bounded logging, atomic configuration updates and safe rollback.
 - Proposed paths: /usr/bin/hearthctl, /usr/sbin/hearthd, /etc/hearth/, /var/lib/hearth/, /run/hearth/, /srv/hearth/.
@@ -83,14 +86,14 @@ Measure baseline and per-uplink power consumption; account for USB tether chargi
 
 ## Roadmap
 
-1. Establish headless Pi OS baseline, SSH and reproducible configuration.
-2. Bring up private AP, DHCP, DNS, firewall and Starlink routing.
-3. Validate MR6500, Alfa public Wi-Fi and Android USB tether individually and concurrently.
+1. Preserve the verified headless Pi baseline, SSH and networkd management configuration; improve reproducibility without repeating destructive provisioning.
+2. Identify and validate the Alfa adapter, then bring up the private AP, DHCP, DNS and firewall while preserving Ethernet management.
+3. Implement optional local Wi-Fi administration and validate Alfa upstream association, routing and captive-portal browser login. Then integrate Starlink, MR6500 and Android tether individually and concurrently.
 4. Implement priority routing, health checks, failover, captive portal handling and recovery.
 5. Add DNS blocking, traffic accounting, shaping and metered policies.
 6. Introduce lightweight Rust daemon and CLI, package installation/removal and automated tests.
 7. Measure power, optimize energy policy and test unattended operation.
-8. Future optional local storage, backups, offline educational library, media, power monitoring, local API and bootable image. No mandatory graphical dashboard.
+8. Future optional local storage, backups, offline educational library, media, power monitoring and bootable image. The local web UI remains optional; no desktop environment is required.
 
 ## Initial acceptance criteria
 
@@ -105,4 +108,4 @@ Measure baseline and per-uplink power consumption; account for USB tether chargi
 
 ## Open decisions
 
-Exact OS release, USB chipsets and interface identifiers, power supply/hub requirements, failover timing, default priority, IPv6 support, captive portal workflow, storage hardware and package build pipeline remain to be validated. This specification records design intent, not tested implementation.
+The observed baseline is Debian 13/ARM64 on a Pi 4, documented separately. Alfa model/USB chipset and hardware matching, power supply/hub requirements, failover timing, default priority, IPv6 support, captive portal workflow, storage hardware and package build pipeline remain to be validated. This specification records design intent except where the baseline explicitly documents a verified result.

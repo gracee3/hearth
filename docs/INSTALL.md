@@ -2,6 +2,8 @@
 
 Supported provisioning host: Linux laptop, terminal only, Wi-Fi internet uplink and dedicated Ethernet connection to the Pi. Examples assume NetworkManager on the laptop.
 
+The existing Pi has already completed the headless cleanup and networkd migration described in [the verified baseline](BASELINE.md). Do not reflash it or rerun first-boot user setup. The [Wi-Fi portal plan](WIFI_PORTAL.md) defines the next Alfa and private-LAN milestones.
+
 ## Prepare target (skip flashing for an existing compatible installation)
 
 Download the Raspberry Pi OS Lite (64-bit) .img.xz and matching SHA-256 checksum from the [official OS download page](https://www.raspberrypi.com/software/operating-systems/). Copy the actual image URL and checksum from that page.
@@ -69,7 +71,19 @@ ssh hearthadmin@"$PI" 'sudo -v; ip -4 route; getent hosts deb.debian.org'
 
 The installer will configure the hostname hearth. Verify key authentication before disabling password authentication. Keep the provisioning connection active until private LAN management is verified. After handoff, remove the temporary laptop profile with `sudo nmcli connection delete hearth-provision`.
 
-## Provisioning (planned CLI, not implemented)
+## Read-only provisioning and planned apply
+
+Read-only checks and discovery are implemented. Supply an identity explicitly when its filename is not one OpenSSH selects by default:
+
+```sh
+./install.sh --check --identity ~/.ssh/id_ed25519_hearth admin@rpiiv.local
+./install.sh --discover --identity ~/.ssh/id_ed25519_hearth admin@rpiiv.local
+./install.sh --wifi-discover --identity ~/.ssh/id_ed25519_hearth admin@rpiiv.local
+```
+
+Use the existing administrative username and hostname. These commands require an already trusted SSH host key and do not install anything. Wi-Fi hardware discovery exits with status 2 when no USB radio is detected; this can also mean an enumerated USB device lacks a working driver. It does not scan SSIDs or attempt a connection.
+
+The future apply interface remains unimplemented:
 
 ```sh
 git clone https://github.com/gracee3/hearth.git
@@ -79,7 +93,7 @@ cd hearth
 ./install.sh --apply admin@hearth.local
 ```
 
-The installer runs on the workstation, using SSH and Bash to transfer and apply version-controlled files. No preinstalled agent, Ansible, containers or desktop required. Default invocation should check and display the proposed changes before applying. Never disable SSH host-key verification or store credentials in the repository.
+The workstation entry point currently transfers only read-only Bash checks over SSH. The intended apply workflow will transfer version-controlled configuration, with backups and rollback. No preinstalled agent, Ansible, containers or desktop required. Never disable SSH host-key verification or store credentials in the repository.
 
 ## Stages
 

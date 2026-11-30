@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -eu
+export PATH="/usr/sbin:/sbin:$PATH"
 echo "Hearth hardware discovery"
 printf 'Kernel: '; uname -r
 printf 'Architecture: '; uname -m
@@ -27,7 +28,13 @@ if command -v iw >/dev/null; then
   echo "Wireless PHY capabilities"
   iw list | awk '/^Wiphy / {print} /Supported interface modes:/ {show=1; print; next} show && /^[[:space:]]*\*/ {print; next} {show=0}'
 else echo "iw not installed; wireless capabilities unavailable"; fi
-if command -v vcgencmd >/dev/null; then vcgencmd get_throttled || true; fi
+if command -v vcgencmd >/dev/null; then
+  if throttled=$(vcgencmd get_throttled 2>/dev/null); then
+    printf '%s\n' "$throttled"
+  elif command -v sudo >/dev/null && throttled=$(sudo -n vcgencmd get_throttled 2>/dev/null); then
+    printf '%s\n' "$throttled"
+  else echo "Throttling flags unavailable with current permissions."; fi
+fi
 echo "Network service state"
 for svc in NetworkManager systemd-networkd dhcpcd hostapd dnsmasq; do
   printf '%s: ' "$svc"; systemctl is-active "$svc" || true

@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+/target/
+/runtime/
+/state/
+/.env
+/.env.*
+!/.env.example

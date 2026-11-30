@@ -1,0 +1,19 @@
+# Existing Pi Ethernet provisioning configuration, verified 2026-11-30.
+# Review interface ownership and arm a rollback before installing on another host.
+[Match]
+Name=eth0
+
+[Link]
+RequiredForOnline=no
+
+[Network]
+DHCP=ipv4
+IPv6AcceptRA=no
+LinkLocalAddressing=ipv6
+KeepConfiguration=dynamic-on-stop
+
+[DHCPv4]
+ClientIdentifier=mac
+RouteMetric=100
+UseDNS=yes
+UseDomains=yes

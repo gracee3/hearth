@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -eu
+export PATH="/usr/sbin:/sbin:$PATH"
 fail=0
 check() { local name=$1; shift; if "$@" >/dev/null 2>&1; then printf 'PASS %s\n' "$name"; else printf 'FAIL %s\n' "$name"; fail=1; fi; }
 echo "Hearth preflight"
