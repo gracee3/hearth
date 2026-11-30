@@ -2,6 +2,10 @@
 
 Approved direction 2026-11-30. Extends milestones 5–6 and 8–9 in [guest roadmap](GUEST_NETWORK_ROADMAP.md), not a claim of deployment. Read [wave 1](GUEST_NETWORK_WAVE_1.md), [WAN field tests](WAN_FIELD_TESTS.md) and current code before changes. Reuse existing telemetry, health sampler, dashboard, captive isolation and Starlink provisioning; do not start a replacement stack.
 
+## Implementation and verification
+
+See [WAN policy](WAN_POLICY.md), [energy and arpwatch](ENERGY_ARPWATCH.md), and [the validation record](INTELLIGENT_WAN_RESULTS.md).
+
 ## WAN manager
 
 Four logical identities: wan-sat (Starlink/onboard Ethernet eth0 currently), wan-wifi (Alfa), wan-cell (MR6500), wan-phone (Android USB). Preserve observed names and hardware matching; don't rename eth0 while live. One connected WAN is normal; zero through four must work, including concurrent attachment and independent roaming, DHCP renewal, captive transitions and unplug/replug. No default assumption that all radios remain powered.

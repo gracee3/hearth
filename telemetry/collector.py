@@ -81,9 +81,11 @@ def collect(sysfs=Path("/sys"), health=HEALTH, now=None, *,
         if not device.exists():
             health_row = {}
         state = health_row.get("state")
+        verified = health_row.get("verified_https")
         row = {
             "state": state if isinstance(state, str) and state in STATES else
             ("unknown" if device.exists() else "absent"),
+            "verified_https": verified if type(verified) is bool else None,
             "rtt_seconds": number(health_row.get("rtt_seconds"), 0, 60),
             "packet_loss_ratio": number(health_row.get("packet_loss_ratio"), 0, 1),
         }
@@ -132,7 +134,7 @@ def prometheus(sample):
         lines.append(f'hearth_wan_state{{wan="{interface}",state="{row["state"]}"}} 1')
         if row["state"] in {"online", "offline"}:
             lines.append(f'hearth_wan_online{labels} {int(row["state"] == "online")}')
-        for field in ("rtt_seconds", "packet_loss_ratio", "rx_bytes_total",
+        for field in ("verified_https", "rtt_seconds", "packet_loss_ratio", "rx_bytes_total",
                       "tx_bytes_total", "associated", "signal_dbm"):
             value = row.get(field)
             if value is not None:
