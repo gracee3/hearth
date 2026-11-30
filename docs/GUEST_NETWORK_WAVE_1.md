@@ -6,10 +6,10 @@ Wave 1 started from `efd10a6`. Networking/QoS and telemetry/DNS were developed i
 
 | Milestone | Delivered in wave 1 | Still open |
 | --- | --- | --- |
-| 5 | Four WAN identities, bound ICMP and lease DNS sampling, hotplug awareness, hysteresis, read-only readiness checks, and a forwarding design | Other adapter matching, multi-WAN routing/NAT and real failover; Alfa manual SOCKS is now delivered separately (see below) |
-| 6 | Atomic volatile telemetry, authenticated dashboard summary, opt-in collector and Node Exporter lifecycle, example Prometheus and Grafana configurations | Pi baseline and resource measurements, WAN scrape denial, restart/reboot validation, and captive-state metrics |
-| 7 | Household DNS policy compiler and staged AdGuard Home cutover and rollback procedure | Pinned ARM64 release, reviewed blocklist, and live cache, filtering, failure, and rollback tests |
-| 8 | Read-only CAKE/IFB preflight and static shaping proposal | Pi capability and latency tests, activation, and rollback |
+| 5 | Four WAN identities, bound ICMP and lease DNS sampling, hotplug awareness, hysteresis, owned timer installation and rollback, and separately deployed Alfa SOCKS | Approved probe target, other adapter matching and SOCKS, multi-WAN routing/NAT, and real failover |
+| 6 | Atomic volatile telemetry, authenticated dashboard summary, collector and Node Exporter deployed on the Pi with trusted wired scrape verified, and example Prometheus/Grafana configurations | Dedicated WAN ingress negative test, reboot, captive-state metrics, and longer resource sampling |
+| 7 | Household policy compiler, pinned AdGuard Home and isolated ARM64 Pi lab | Production cutover and rollback, reviewed blocklist, and actual household-client exceptions and cache measurements |
+| 8 | Read-only CAKE/IFB preflight and static shaping proposal, with Pi module availability confirmed | Baseline and loaded-latency measurements, activation, and rollback |
 
 See [WAN health and QoS](WAN_HEALTH_QOS.md) and [telemetry and DNS](TELEMETRY_DNS.md) for ownership, dependencies, commands and field gates. The existing base installer dispatch, routing rules, DHCP and captive automation retain their current configuration.
 
@@ -51,7 +51,7 @@ The [Alfa SOCKS5 implementation](MANUAL_PROXY.md) subsequently verified SSH Unix
 
 After the manual-proxy deployment at `01c2df6`, all 75 Python tests passed in the integration worktree. Over wired SSH, the collector-only plan, apply, check, and unchanged repeat apply succeeded. The authenticated dashboard returned a fresh sample and the existing captive endpoint reported verified online connectivity. The collector reported Alfa association, RSSI, interface counters, and Pi temperature. Its process RSS was about 12.6 MiB after reapply. Rollback removed the runtime snapshot and left the dashboard, Wi-Fi controller, captive coordinator, and dnsmasq active. Reapply restored the collector and passed check. It is enabled for boot. No reboot was performed.
 
-The collector was enabled without Node Exporter or a WAN probe target. The package installation and LAN-only listener test, independent WAN failover, AdGuard Home cutover, and CAKE activation remain open. No changes were made to Pi routes, DNS, firewall, or laptop Wi-Fi.
+The collector was initially enabled without Node Exporter or a WAN probe target. No changes were made to Pi routes, DNS, firewall, or laptop Wi-Fi.
 
 ### Node Exporter activation
 
@@ -60,3 +60,10 @@ Debian trixie ARM64 package `prometheus-node-exporter=1.9.0-1+b4` was installed 
 The live socket was bound to `10.42.0.1:9100`. A scrape over trusted wired Ethernet returned the WAN byte counters and Wi-Fi association, and `node_textfile_scrape_error` was zero. A connection to the Alfa WAN address from the laptop's SPL Wi-Fi timed out. That result covers the tested path and may also reflect AP peer isolation. The Pi's existing input chain drops new WAN TCP connections, and the Hearth unit allows the trusted source subnet via systemd. A dedicated WAN-side negative ingress test and reboot test remain pending. The exporter used about 18.9 MiB RSS in the observed process.
 
 Apply, check, unchanged repeat apply, rollback, and reapply with the exporter succeeded. Rollback closed port 9100 and left the existing dashboard, Wi-Fi controller, captive coordinator, and dnsmasq active. The final state has both Hearth telemetry units enabled, with the packaged stock service masked. The feature's rollback removes its managed units and collector. The Debian package and its stock service mask remain installed so the package's default listener cannot start as a side effect of rollback.
+
+
+### WAN installer and isolated DNS lab
+
+The final integrated suite passed 82 Python tests. The WAN health service and timer passed workstation unit validation. The installer plan ran on the Pi and found all native tools present. Of the four WAN identities, only the Alfa was present, and its health was unknown. The installer requires an explicit approved public IPv4 probe target. No target was supplied, so the timer was never enabled. WAN activation and isolation with live probes remain field tests.
+
+The AdGuard Home v1.0.0 ARM64 archive matched the pinned release digest. A temporary unprivileged instance on the Pi passed config validation, rejected unauthenticated access to statistics, returned NXDOMAIN for an explicit block, returned a local A record, and returned SERVFAIL for an uncached query with its loopback upstream unavailable. The lab process exited and released its loopback-only ports. dnsmasq, dashboard, and captive services were active afterward. The separate amd64 fixture also exercised TCP and cache reuse. No production DNS listener or DHCP settings changed.
