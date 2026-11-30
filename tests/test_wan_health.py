@@ -48,7 +48,8 @@ class HealthTests(unittest.TestCase):
 
     @patch.object(health, "observe")
     def test_priority_and_stale_snapshot(self, observe):
-        observe.side_effect = lambda *args: {"state": "online", "streak": 2}
+        observe.side_effect = lambda *args: {"state": "online", "streak": 2,
+                                             "rtt_seconds": 0.01, "packet_loss_ratio": 0}
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "status.json"
             status = health.sample(path, "1.1.1.1")
@@ -56,6 +57,9 @@ class HealthTests(unittest.TestCase):
             health.publish(path, status)
             self.assertTrue(health.recent(path, status["sampled_at"]))
             self.assertFalse(health.recent(path, status["sampled_at"] + 46))
+            status["active"] = "wan-phone"
+            health.publish(path, status)
+            self.assertIsNone(health.checked_snapshot(path, status["sampled_at"]))
 
     @patch.object(preflight, "kernel_support", return_value="unverified")
     def test_shaping_proposal_never_activates(self, support):

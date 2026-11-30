@@ -20,13 +20,14 @@ Two consecutive successful samples mark a link online and three consecutive fail
 Run from the repository on a test host. Set `HEARTH_WAN_PROBE_IPV4` to an operator-selected public unicast IPv4 address whose operator permits the probe traffic.
 
 ```sh
+python3 -B -m wan.health --plan
 python3 -B -m wan.health --target "$HEARTH_WAN_PROBE_IPV4"
 python3 -B -m qos.preflight wan-wifi --upload-bps 10000000 --download-bps 50000000
 python3 -m unittest discover -s tests -p 'test_wan_health.py'
 systemd-analyze verify config/systemd/hearth-wan-health.service config/systemd/hearth-wan-health.timer
 ```
 
-The example shaping rates demonstrate the input format. Determine production rates from measurements. The candidate units expect the repository module at `/opt/hearth/wan/health.py` and the target in `/etc/hearth/wan-health.env`. They are opt-in artifacts. To stop a trial, run `systemctl disable --now hearth-wan-health.timer`, then `systemctl stop hearth-wan-health.service`; remove its owned runtime snapshot and any staged candidate unit, module and environment files if retiring the trial. Capture and preserve any earlier unit contents before installing a changed version. Use the existing deployment lock on the Pi.
+The example shaping rates demonstrate the input format. Determine production rates from measurements. The candidate units expect the repository module at `/opt/hearth/wan/health.py` and the target in `/etc/hearth/wan-health.env`. They are opt-in artifacts. After the first successful unit execution, run `python3 -B -m wan.health --check` to verify the runtime snapshot is current and structurally valid. Check is read-only and accepts a valid all-absent snapshot. To stop a trial, run `systemctl disable --now hearth-wan-health.timer`, then `systemctl stop hearth-wan-health.service`; remove its owned runtime snapshot and any staged candidate unit, module and environment files if retiring the trial. Capture and preserve any earlier unit contents before installing a changed version. Use the existing deployment lock on the Pi.
 
 Snapshot contract at `/run/hearth-wan/status.json` has `version: 1`, Unix seconds in `sampled_at`, advisory `active` WAN or null, and `wans` keyed by the four fixed interface names. Each record has `state` (absent, unconfigured, unknown, online or offline), `rtt_seconds` and `packet_loss_ratio` as nullable numbers. Lease fingerprint and streak support local hysteresis and are internal fields. Telemetry must treat stale snapshots as unavailable and use sysfs for interface byte counters.
 

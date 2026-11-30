@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import ipaddress
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -118,18 +119,35 @@ def observe(interface, target, previous):
                 lease=identity, streak=count)
 
 
-def recent(path, now):
+def checked_snapshot(path, now):
     try:
         snapshot = json.loads(path.read_text())
-        if snapshot["version"] == 1 and 0 <= now - snapshot["sampled_at"] <= MAX_AGE:
-            old = snapshot["wans"]
-            return {name: entry for name, entry in old.items()
-                    if name in WANS and isinstance(entry, dict)
-                    and type(entry.get("streak")) is int and -3 <= entry["streak"] <= 3
-                    and entry.get("state") in ("unknown", "online", "offline")}
+        if snapshot["version"] != 1 or not 0 <= now - snapshot["sampled_at"] <= MAX_AGE:
+            return None
+        if set(snapshot["wans"]) != set(WANS):
+            return None
+        for entry in snapshot["wans"].values():
+            if entry["state"] not in ("absent", "unconfigured", "unknown", "online", "offline"):
+                return None
+            for key, upper in (("rtt_seconds", 4), ("packet_loss_ratio", 1)):
+                measurement = entry[key]
+                if measurement is not None and (type(measurement) not in (int, float)
+                                                or not math.isfinite(measurement)
+                                                or not 0 <= measurement <= upper):
+                    return None
+        active = next((name for name in WANS if snapshot["wans"][name]["state"] == "online"), None)
+        return snapshot if snapshot["active"] == active else None
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
-        pass
-    return {}
+        return None
+
+
+def recent(path, now):
+    snapshot = checked_snapshot(path, now)
+    if snapshot is None:
+        return {}
+    return {name: entry for name, entry in snapshot["wans"].items()
+            if type(entry.get("streak")) is int and -3 <= entry["streak"] <= 3
+            and entry["state"] in ("unknown", "online", "offline")}
 
 
 def sample(path, target):
@@ -156,10 +174,22 @@ def publish(path, snapshot):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--target", required=True, type=ipaddress.IPv4Address)
-    parser.add_argument("--publish", action="store_true", help="write the runtime snapshot")
+    parser.add_argument("--target", type=ipaddress.IPv4Address)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--publish", action="store_true", help="write the runtime snapshot")
+    mode.add_argument("--plan", action="store_true", help="inspect link readiness without probing")
+    mode.add_argument("--check", action="store_true", help="validate the current runtime snapshot")
     args = parser.parse_args()
-    if not args.target.is_global or args.target.is_multicast:
+    if args.plan:
+        print(json.dumps({"wans": {name: lease(name)[0] for name in WANS}, "activation": False}, indent=2))
+        return
+    if args.check:
+        snapshot = checked_snapshot(STATUS, time.time())
+        if snapshot is None:
+            parser.exit(1, "WAN snapshot missing, stale or invalid\n")
+        print(json.dumps(snapshot, indent=2))
+        return
+    if args.target is None or not args.target.is_global or args.target.is_multicast:
         parser.error("target must be a public unicast IPv4 address")
     result = sample(STATUS, str(args.target))
     if args.publish:
