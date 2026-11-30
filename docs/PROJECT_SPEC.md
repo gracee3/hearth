@@ -66,7 +66,9 @@ Illustrative priority: public Wi-Fi, dedicated cellular, Android tether, satelli
 - iproute2: interfaces, policy routing, routing tables, tc.
 - nftables: firewall and NAT.
 - hostapd: private access point.
-- dnsmasq: LAN DHCP, DNS cache and blocklists.
+- systemd-networkd DHCP initially; dnsmasq if required for guest lease integration; one DHCP authority per segment.
+- AdGuard Home: preferred household DNS filtering and caching.
+- Node Exporter, CAKE/tc/IFB and candidate openNDS: optional telemetry, shaping and guest admission; see [expanded roadmap](GUEST_NETWORK_ROADMAP.md).
 - wpa_supplicant: upstream Wi-Fi station.
 - systemd-networkd: interface configuration; migrate from NetworkManager carefully and avoid overlapping interface ownership.
 - iw, ethtool, wireless-regdb, tcpdump, conntrack, ca-certificates: hardware support and diagnostics.
@@ -88,6 +90,8 @@ Use native Linux configuration and installation scripts, with Python for the app
 Measure baseline and per-uplink power consumption; account for USB tether charging and Pi supply capacity. Prefer shutting down unused uplinks where hardware permits, with explicit recovery behavior. Do not assume software can physically power off every device. Preserve local services during conservation mode. Minimize persistent writes, bound logs, and test unexpected power loss and reboot recovery.
 
 ## Roadmap
+
+The [expanded guest networking and performance roadmap](GUEST_NETWORK_ROADMAP.md) is the current engineering handoff for implementation milestones 5–14, including parallel workstreams and acceptance gates. The original high-level roadmap below remains historical context; its numbering is not the implementation milestone numbering.
 
 1. Preserve the verified headless Pi baseline, SSH and networkd management configuration; improve reproducibility without repeating destructive provisioning.
 2. Identify and validate the Alfa adapter, then bring up the private AP, DHCP, DNS and firewall while preserving Ethernet management.
