@@ -1,0 +1,26 @@
+[Unit]
+Description=Hearth isolated captive portal coordinator
+After=network.target hearth-wpa.service
+Wants=hearth-wpa.service
+
+[Service]
+Type=simple
+User=root
+Group=hearth-web
+RuntimeDirectory=hearth-captive
+RuntimeDirectoryMode=0755
+UMask=0077
+ExecStart=/usr/bin/python3 -B /opt/hearth/captive-current/broker.py
+ExecStopPost=/usr/bin/python3 -B /opt/hearth/captive-current/broker.py --cleanup
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+# Keep the coordinator in the host mount namespace so systemd can open
+# /run/netns. The separate browser unit retains ProtectHome/ProtectSystem.
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_NETLINK
+# Namespace/routing setup is privileged. Provider content runs in a separate
+# transient unprivileged unit with no capabilities, never in this coordinator.
+
+[Install]
+WantedBy=multi-user.target

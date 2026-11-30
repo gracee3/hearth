@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "validation_date": "2026-11-30",
+  "milestones": [
+    3,
+    4
+  ],
+  "platform": {
+    "os": "Debian 13.8 ARM64",
+    "python": "3.13.5",
+    "kernel": "6.18.60+rpt-rpi-v8"
+  },
+  "browser": {
+    "playwright": "1.65.2",
+    "headless_shell": "159.0.8154.6",
+    "revision": "1255"
+  },
+  "workstation_tests_passed": 50,
+  "pi_offline_fixture": {
+    "offline_fixture": "passed",
+    "cases": [
+      "recognition",
+      "checkbox_and_submission",
+      "changed_terms",
+      "password",
+      "captcha",
+      "payment",
+      "wrong_form_origin",
+      "unsupported_change_after_checkbox",
+      "changed_portal_origin",
+      "submission_failure",
+      "dashboard_controls",
+      "untrusted_text_rendering"
+    ]
+  },
+  "new_dependencies": [],
+  "download_bytes": 0,
+  "new_enabled_services": [
+    "hearth-captive.service"
+  ],
+  "configuration": {
+    "path": "/etc/hearth/captive.json",
+    "owner": "root",
+    "mode": "0600"
+  },
+  "approval_state": {
+    "path": "/var/lib/hearth/captive",
+    "owner": "root",
+    "mode": "0700",
+    "live_profiles_created": 0
+  },
+  "worker": {
+    "account": "hearth-portal",
+    "private_state_mode": "0700",
+    "on_demand": true,
+    "unprivileged": true,
+    "chromium_sandbox": true,
+    "network_namespace": "hearth-captive-wifi",
+    "memory_limit": "1G",
+    "runtime_limit_seconds": 90
+  },
+  "live_detection": {
+    "state": "online",
+    "connectivity": {
+      "verified": true,
+      "checks": [
+        {
+          "endpoint": "https://cp.cloudflare.com",
+          "verified": true,
+          "error": ""
+        },
+        {
+          "endpoint": "https://detectportal.firefox.com",
+          "verified": true,
+          "error": ""
+        }
+      ]
+    },
+    "session": "Existing authorized library connection; no live authentication performed"
+  },
+  "validation": {
+    "repeat_changed": false,
+    "repeat_file_metadata_unchanged": true,
+    "repeat_service_pids_unchanged": true,
+    "repeat_download_bytes": 0,
+    "release_drift_detected": true,
+    "drift_restored_check_healthy": true,
+    "kernel_isolation": {
+      "lan_admin_blocked": true,
+      "host_wan_admin_blocked": true,
+      "other_wan_admin_blocked": true
+    },
+    "selected_route_removed_no_fallback": true,
+    "host_main_default_retained": true,
+    "firewall_signature_verified": true,
+    "live_authentication_submitted": false,
+    "explicit_rollback_passed": true,
+    "reinstallation_after_rollback_passed": true,
+    "engine_only_update_preserved_dashboard_pid": true,
+    "final_check_healthy": true,
+    "ssh_and_existing_services_healthy": true,
+    "supplicant_saved_configuration_unchanged": true,
+    "no_lingering_worker_processes_or_namespaces_after_job": true,
+    "manifest_verified_cli_rollback": true,
+    "forward_restoration_healthy": true,
+    "private_state_preserved_across_both": true,
+    "test_interface_removed": true,
+    "failed_offline_candidate_preserved_active_release": true,
+    "unsupported_post_checkbox_change_rejected": true
+  },
+  "storage_observed": {
+    "retained_feature_releases_kib": 2024,
+    "note": "Includes small earlier validated/staging revisions retained during implementation; excludes unchanged pinned browser/cache.",
+    "active_release_kib": 144
+  },
+  "resolved_validation_findings": [
+    "Coordinator stays in host mount namespace so systemd can open named browser namespace. Browser hardening remains enabled.",
+    "Per-WAN resolver file is read-only and world-readable inside worker; approval/configuration secrets remain root-only.",
+    "Return traffic uses explicit conntrack-state set membership; DNS and HTTPS verified after correction."
+  ],
+  "remaining_limitations": [
+    "Real Samuels captive login/POST remains pending a captive session and appropriate dashboard approval.",
+    "Alfa IPv4 only; no multi-WAN admission/routing pool integration.",
+    "Externally linked policy terms, credentials, CAPTCHA, payments and complex/cross-origin portals require manual assistance.",
+    "RFC 8910 discovery depends on networkctl exposure; current library connection provided no CAPPORT URL. Root-configured RFC 8908 HTTPS APIs are supported.",
+    "SOCKS fallback deferred.",
+    "Approval identity is conservative (includes BSSID/gateway) and cannot cryptographically authenticate an open or HTTP network."
+  ],
+  "native_package_versions": {
+    "iproute2": "6.15.0-1",
+    "nftables": "1.1.3-1",
+    "systemd": "257.13-1~deb13u1",
+    "wpasupplicant": "2:2.10-24+rpt3"
+  }
+}

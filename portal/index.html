@@ -23,7 +23,19 @@
       <div id="password-field"><label for="password">Wi-Fi password</label><div class="password-row"><input id="password" type="password" autocomplete="new-password" spellcheck="false"><button id="show-password" type="button" class="quiet" aria-pressed="false">Show</button></div><p class="muted">8–63 bytes. Saved on the Pi after a successful connection.</p></div>
       <button type="submit" id="connect">Connect through Alfa</button><p class="muted">A failed attempt restores the previous profile if available. Connecting can take up to a minute.</p>
     </form></section>
-    <section class="card"><p class="eyebrow">LIBRARY OR CAMPSITE SIGN-IN</p><h2>Connected, but need a login page?</h2><p>Wi-Fi association does not prove internet access. The provider may require its own browser sign-in.</p><ol><li>Connect the Alfa to the provider’s network above.</li><li>Stay connected to Hearth by Ethernet or Hearth Wi-Fi. Disconnect any other internet connection so browser traffic uses Hearth.</li><li><a href="http://neverssl.com/" target="_blank" rel="noopener noreferrer">Open the provider sign-in path</a> in a new tab.</li></ol><p class="muted">This opens a small external HTTP page that can trigger the provider’s redirect. Hearth never collects the provider’s account login. Some providers may require a different sign-in flow.</p></section>
+    <section class="card" aria-labelledby="portal-heading"><p class="eyebrow">UPLINK SIGN-IN</p><h2 id="portal-heading">Provider portal</h2>
+      <p id="portal-state" role="status" aria-live="polite">Checking portal service…</p><p id="portal-verification" class="muted"></p>
+      <div id="portal-review" hidden><h3 id="portal-provider"></h3><p id="portal-origin"></p><p id="portal-transport" class="muted"></p>
+        <h3>Provider terms</h3><pre id="portal-terms" class="terms"></pre>
+        <details><summary>Other visible page text</summary><pre id="portal-page-text" class="terms"></pre></details>
+        <h3>Proposed actions</h3><ul id="portal-actions"></ul><p id="portal-reasons" class="message error"></p>
+        <p class="muted">Approve Once permits this attempt. Approve &amp; Remember also allows future matching acceptance on this network. Changed terms, portal identity, or requirements require a new review.</p>
+        <div class="portal-buttons"><button id="portal-once" type="button">Approve Once</button><button id="portal-remember" type="button">Approve &amp; Remember</button></div>
+      </div>
+      <div class="portal-buttons"><button id="portal-retry" type="button" class="quiet">Retry</button><button id="portal-cancel" type="button" class="quiet">Cancel</button></div>
+      <p id="portal-message" class="message" role="status" aria-live="polite"></p>
+      <p class="muted">Only simple recognized acceptance pages are automated. Account login, payment and CAPTCHA need manual assistance. SOCKS fallback is planned for the next milestone.</p>
+    </section>
     <footer>Local assets. No cloud dashboard. No automatic speed tests.</footer>
   </main>
 </body>

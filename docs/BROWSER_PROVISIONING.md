@@ -1,6 +1,6 @@
 # Optional browser provisioning
 
-This implements captive-portal milestones 1–2 only. It installs a pinned browser capability and validates it using synthetic local HTML. It does not visit or submit provider portals, enable a worker service, configure WAN isolation, or add dashboard approval controls. Those require the remaining [captive-portal milestones](CAPTIVE_PORTALS.md#implementation-milestones).
+This implements captive-portal milestones 1–2 only. It installs a pinned browser capability and validates it using synthetic local HTML. It does not visit or submit provider portals, enable a worker service, configure WAN isolation, or add dashboard approval controls. Those are now implemented separately by the [optional portal engine](CAPTIVE_IMPLEMENTATION.md); this browser module remains dependency provisioning only. See the [captive-portal milestones](CAPTIVE_PORTALS.md#implementation-milestones).
 
 ## Commands
 
@@ -35,7 +35,7 @@ Root owns immutable code/browser releases under `/opt/hearth/browser-releases/<i
 
 The dedicated system account `hearth-portal` has no login shell and private mode-0700 state at `/var/lib/hearth/portals`. The existing `hearth-portal.service` dashboard keeps its separate `hearth-web` account. Provisioning enables no services. No credentials or provider profiles belong in the repository.
 
-The synthetic smoke runs as `hearth-portal` in a temporary systemd unit with an offline private network (loopback only), read-only system/home protection, private temp/devices, no capabilities, no-new-privileges, a 1 GiB memory limit, 256 tasks, 200% CPU quota and a 90-second deadline. It launches with `chromium_sandbox=True`, checks the exact browser version, exercises a local checkbox/button fixture without submission, verifies absence of `--no-sandbox` and checks renderer seccomp/no-new-privileges through `/proc`. The unit kills its entire process group when finished. This proves offline provisioning constraints; WAN-bound production networking remains to be implemented.
+The synthetic smoke runs as `hearth-portal` in a temporary systemd unit with an offline private network (loopback only), read-only system/home protection, private temp/devices, no capabilities, no-new-privileges, a 1 GiB memory limit, 256 tasks, 200% CPU quota and a 90-second deadline. It launches with `chromium_sandbox=True`, checks the exact browser version, exercises a local checkbox/button fixture without submission, verifies absence of `--no-sandbox` and checks renderer seccomp/no-new-privileges through `/proc`. The unit kills its entire process group when finished. This proves offline provisioning constraints; WAN-bound production networking is implemented separately by the optional captive engine; it is not exercised by this provisioning smoke.
 
 Failed staging releases can be inspected through `install.log` when available and systemd's journal. They are retained for diagnosis, never automatically selected. Once recovery is verified, administrators may remove specific inactive failed releases; never remove the current or previous target. Retained releases and caches intentionally consume disk space.
 

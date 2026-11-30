@@ -71,12 +71,26 @@ class InstallerTests(unittest.TestCase):
                 self.assertIn('sudo -n python3 -c', call['args'][-1])
                 self.assertEqual(subprocess.run(['bash', '-n', '-c', call['args'][-1]], capture_output=True).returncode, 0)
 
+    def test_captive_dispatch_is_optional_and_complete(self):
+        for mode in ('check','plan','apply','rollback'):
+            result=self.invoke('--captive','--'+mode,'admin@pi.local')
+            self.assertEqual(result.returncode,0,result.stderr)
+            call=json.loads(self.capture.read_text())
+            payload=json.loads(call['script'])
+            self.assertEqual(payload['mode'],mode)
+            self.assertIn('worker.py',payload['files'])
+            self.assertIn('watchguard-acceptance-v1.json',payload['files'])
+            self.assertIn('hearth-captive.service',payload['files'])
+            self.assertEqual(payload['browser']['lock']['playwright'],'1.65.2')
+
     def test_invalid_requests_never_invoke_ssh(self):
         for args in (
             ["--apply", "admin@pi.local"],
             ["--identity"],
             ["--identity", str(self.directory / "missing"), "admin@pi.local"],
             ["--unknown", "admin@pi.local"],
+            ["--captive", "--browser", "admin@pi.local"],
+            ["--captive", "--wifi-discover", "admin@pi.local"],
             ["-oProxyCommand=unexpected"],
             ["admin@pi.local;unexpected"],
         ):

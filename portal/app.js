@@ -36,7 +36,7 @@ async function refresh() {
     const data = await api("/api/status");
     const connected = data.state === "COMPLETED";
     byId("state").textContent = !data.adapter_present ? "Alfa not detected" : data.connecting ? "Connecting…" : connected ? "Wi-Fi connected" : "Not connected";
-    byId("connection").textContent = connected ? `${data.ssid} · internet unverified` : data.adapter_present ? "Ready to choose an upstream network" : "Check the Alfa USB connection";
+    byId("connection").textContent = connected ? `${data.ssid} · see provider status below` : data.adapter_present ? "Ready to choose an upstream network" : "Check the Alfa USB connection";
     byId("address").textContent = data.addresses.length ? `IPv4: ${data.addresses.join(", ")}` : "";
     byId("disconnect").disabled = !connected || data.connecting;
     byId("scan").disabled = !data.adapter_present || data.connecting || pending;
@@ -127,3 +127,64 @@ byId("disconnect").addEventListener("click", async () => {
 updatePassword();
 refresh();
 setInterval(refresh, 5000);
+
+let portalView = null;
+let portalRefreshing = false;
+let portalPosting = false;
+async function refreshPortal() {
+  if (portalRefreshing) return;
+  portalRefreshing = true;
+  try {
+    const data = await api('/api/portal/status');
+    portalView = data;
+    const labels = {waiting_network:'Waiting for Alfa Wi-Fi and DHCP', checking:'Checking this uplink…', authenticating:'Applying approved acceptance…',
+      online:'Internet verified through Alfa', awaiting_approval:'Review provider terms to continue', approval_changed:'Portal changed — renewed approval required',
+      authentication_failed:'Acceptance did not establish verified internet access', submission_failed:'The provider did not accept the proposed action',
+      cancelled:'Portal activity cancelled', dns_failed:'Uplink DNS failed', offline:'Uplink is offline', degraded:'Internet access could not be verified',
+      uncertain:'Portal needs manual review', error:'Portal check failed'};
+    byId('portal-state').textContent = labels[data.state] || 'Portal state unavailable';
+    byId('portal-verification').textContent = data.connectivity?.verified ? 'Two independent HTTPS checks passed with certificate validation.' : (data.reason || 'Internet access is not verified.');
+    const plan = data.plan;
+    byId('portal-review').hidden = !plan;
+    if (plan) {
+      byId('portal-provider').textContent = plan.title || plan.provider;
+      byId('portal-origin').textContent = `Portal: ${plan.portal_origin || 'unknown'}${data.remembered ? ' · matching saved approval' : ''}`;
+      byId('portal-transport').textContent = plan.transport;
+      byId('portal-terms').textContent = plan.terms;
+      byId('portal-page-text').textContent = plan.page_text;
+      byId('portal-actions').replaceChildren();
+      for (const action of plan.actions || []) {
+        const li = document.createElement('li');
+        li.textContent = action.check ? 'Check the acceptance checkbox.' : 'Click Continue, then verify HTTPS internet access independently.';
+        byId('portal-actions').append(li);
+      }
+      byId('portal-reasons').textContent = (plan.reasons || []).join('. ');
+    }
+    const canApprove = !!(plan?.recognized && data.review_id && !data.busy && !portalPosting && ['awaiting_approval','approval_changed','authentication_failed','submission_failed'].includes(data.state));
+    byId('portal-once').disabled = !canApprove;
+    byId('portal-remember').disabled = !canApprove;
+    byId('portal-retry').disabled = data.busy || portalPosting || data.state === 'waiting_network';
+    byId('portal-cancel').disabled = portalPosting || data.state === 'waiting_network';
+  } catch (error) {
+    portalView = null;
+    byId('portal-state').textContent = 'Portal service unavailable. Wi-Fi controls remain available.';
+    byId('portal-once').disabled = true;
+    byId('portal-remember').disabled = true;
+  } finally { portalRefreshing = false; }
+}
+for (const [id, action] of [['portal-once','approve-once'],['portal-remember','approve-remember'],['portal-retry','retry'],['portal-cancel','cancel']]) {
+  byId(id).addEventListener('click', async () => {
+    if (portalPosting) return;
+    const view = portalView;
+    portalPosting = true;
+    byId('portal-once').disabled = true;
+    byId('portal-remember').disabled = true;
+    try {
+      await api('/api/portal/' + action, action.startsWith('approve') ? {review_id:view?.review_id, fingerprint:view?.plan?.fingerprint} : {});
+      byId('portal-message').textContent = action === 'approve-remember' ? 'Approval saved for matching portals on this network.' : action.startsWith('approve') ? 'One attempt approved.' : 'Request accepted.';
+    } catch (error) { byId('portal-message').textContent = error.message; }
+    finally { portalPosting = false; await refreshPortal(); }
+  });
+}
+refreshPortal();
+setInterval(refreshPortal, 3000);

@@ -99,6 +99,10 @@ cd hearth
 
 The workstation entry point transfers read-only Bash checks for base modes. Optional `--browser` provisioning transfers a reviewed Python payload over verified SSH to passwordless sudo; see [browser provisioning](BROWSER_PROVISIONING.md) for working plan/check/apply/rollback commands. The intended apply workflow will transfer version-controlled configuration, with backups and rollback. No preinstalled agent, Ansible, containers or desktop required. Never disable SSH host-key verification or store credentials in the repository.
 
+## Optional captive portal engine
+
+With the existing LAN/dashboard and healthy pinned browser environment, `--captive --plan`, `--captive --apply`, `--captive --check` and `--captive --rollback` deploy the isolated detection/approval engine independently of base routing apply. Apply runs offline browser/dashboard fixtures before enabling the coordinator. See [deployment and recovery instructions](CAPTIVE_IMPLEMENTATION.md). No new downloads or dependencies are needed on the verified Pi.
+
 ## Stages
 
 - 00-preflight: SSH, sudo, architecture, OS and package connectivity.

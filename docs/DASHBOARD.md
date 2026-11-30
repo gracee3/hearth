@@ -8,9 +8,9 @@ The dashboard is installed on the existing Pi at **https://10.42.0.1:8443/** ove
 2. Open the dashboard. It uses a self-signed certificate generated on this Pi; verify/accept the local certificate exception on first use.
 3. Log in as `admin`. The generated password is in `/etc/hearth/portal/admin-password` on the Pi, readable by root and the web service. The provisioning laptop also has a private copy in `~/.local/state/hearth/portal-login.txt`, and the public certificate in `portal-server.crt` beside it. None are committed.
 4. Click **Scan networks**, choose an SSID, confirm the security mode, enter its password, and connect. Hidden SSIDs can be entered manually.
-5. Wait for Wi-Fi association and an IPv4 address. Internet access remains explicitly unverified; a library/campsite may require its own browser login.
+5. Wait for Wi-Fi association and an IPv4 address, then check **Provider portal** for independent HTTPS connectivity verification or terms requiring review.
 
-For provider sign-in, keep the Ethernet or Hearth Wi-Fi connection active and disconnect other internet connections so browser traffic uses Hearth. The page includes an explicit external HTTP link that can trigger a provider redirect. It does not proxy provider pages, collect provider account credentials or promise compatibility with every captive portal.
+For a recognized simple acceptance portal, review the origin, terms and proposed actions, then choose **Approve Once** or **Approve & Remember**. This uses the Pi’s isolated Alfa path regardless of other laptop connections. Unknown portals and account/CAPTCHA/payment flows require manual assistance; SOCKS fallback is deferred. The dashboard never embeds provider HTML or collects provider account credentials.
 
 The laptop profile now accepts the Pi's DHCP gateway/DNS at route metric 700 and DNS priority 200. The current Wi-Fi internet route at metric 600 remains preferred while connected; when that Wi-Fi connection is removed, the wired Hearth route is available. The Pi itself still needs an Alfa upstream connection before it can supply internet.
 
@@ -24,7 +24,7 @@ The laptop profile now accepts the Pi's DHCP gateway/DNS at route metric 700 and
 - Saved profiles persist only after association and IPv4 acquisition. WPA2 passwords are derived to PSKs; SAE secrets must be retained in the root-only supplicant configuration. The current profile and at most one previous profile are retained. A failed attempt is removed and the previously active profile is reselected if available.
 - Disconnect disables saved profiles and persists that state. Reboot does not silently undo an explicit disconnect.
 
-The initial backend uses the Python standard library already installed in Raspberry Pi OS. It needs no pip modules, frontend tooling, desktop, Node.js or downloaded framework. This is an optional bootstrap portal; a future native Rust implementation can replace it without changing the radio/LAN separation.
+The initial backend uses the Python standard library already installed in Raspberry Pi OS. It needs no pip modules, frontend tooling, desktop, Node.js or downloaded framework. The optional captive engine uses the separate pinned Playwright environment; the dashboard backend remains Python.
 
 ## Components and trust boundary
 
@@ -32,6 +32,8 @@ The initial backend uses the Python standard library already installed in Raspbe
 | --- | --- | --- |
 | HTTPS frontend | `hearth-portal`, unprivileged `hearth-web` | Serves local assets, authenticates admin, validates Host/Origin and bounded JSON requests |
 | Local helper | `hearth-wifi`, unprivileged `hearth-wifi` | Validates a fixed set of operations on `wan-wifi`; checks Unix peer credentials |
+| Portal coordinator | `hearth-captive`, root | Fixed local RPC, private approvals and transient WAN-only job plumbing |
+| Browser job | transient `hearth-captive-job`, unprivileged `hearth-portal` | Bounded probes, DOM inspection and approved acceptance in a separate namespace |
 | Radio control | `hearth-wpa`, root supplicant | Controls only the Alfa, saves profiles with mode `0600` |
 | IPv4/DNS | networkd, resolved, dnsmasq | WAN DHCP, DNS forwarding, trusted LAN DHCP/DNS |
 | Router boundary | nftables | LAN → Alfa forwarding and IPv4 masquerade; unsolicited WAN management/forwarding dropped |
@@ -48,8 +50,12 @@ Actual endpoints are synchronous/bounded, rather than the future operation-ID AP
 | `POST /api/wifi/scan` | Wait up to 20 seconds for an Alfa scan; return deduplicated networks |
 | `POST /api/wifi/connect` | Validate and begin a connection; status reports progress for up to 50 seconds |
 | `POST /api/wifi/disconnect` | Disable profiles and disconnect the Alfa |
+| `GET /api/portal/status` | Current detection/verification, review text and proposed actions |
+| `POST /api/portal/approve-once` | One attempt bound to review ID and fingerprint |
+| `POST /api/portal/approve-remember` | Save a network-specific matching profile and approve one attempt |
+| `POST /api/portal/retry` / `cancel` | Restart detection or suppress/cancel current-network jobs |
 
-No API accepts an arbitrary interface, command, filesystem path or URL to fetch. No automatic speed tests, captive-portal probes, package downloads or internet polling are performed. Status polls are local.
+No API accepts an arbitrary interface, command, filesystem path or URL to fetch. The optional captive coordinator performs small bounded WAN-specific probes and periodic HTTPS verification. Dashboard status polls themselves are local; no speed tests or package downloads occur.
 
 ## Configuration and installation
 
@@ -59,7 +65,7 @@ No API accepts an arbitrary interface, command, filesystem path or URL to fetch.
 - [Current bridge DHCP/DNS](../config/dnsmasq/hearth-trusted-lan.conf), advertising the Pi as gateway/DNS and forwarding DNS to resolved. The [standalone wired template](../config/dnsmasq/hearth-wifi-lan.conf) remains for the earlier baseline.
 - [Current bridge IPv4 firewall/NAT](../config/nftables/hearth-trusted-router.nft). The [standalone wired template](../config/nftables/hearth-wifi-router.nft) remains for the earlier baseline.
 - [Forwarding settings](../config/sysctl/70-hearth-router.conf); IPv6 forwarding stays off.
-- [Three systemd units](../config/systemd/), [backend source](../portal/), and [HTML/CSS/JS](../portal/index.html).
+- [Systemd units](../config/systemd/), [backend source](../portal/), and [HTML/CSS/JS](../portal/index.html).
 
 `scripts/install-portal.sh` is a targeted root installer for the existing Pi with the verified `lan-usb` baseline and `mt7921u` Alfa. Stage the repository files over SSH, then run the script on the Pi. It downloads nothing, preserves an existing admin login/certificate/saved Wi-Fi configuration, backs up the current routing/DHCP configuration, and arms a five-minute routing rollback. After fresh SSH and authenticated HTTPS access are verified, remove the backup's `pending` marker and stop `hearth-portal-rollback.timer`. The backup path is recorded in `/root/hearth-portal-current-backup`.
 
@@ -75,4 +81,8 @@ A real Chromium session loaded the page and rendered live scan results without J
 
 Subsequent [maintenance testing](MAINTENANCE.md) verified association/DHCP on an open upstream, a one-off authorized portal acceptance, and direct HTTP/HTTPS internet access from the Pi. The session was recreated after a system-upgrade reboot without saving its profile. This did not use Playwright or implement reusable portal automation.
 
-Successful authentication to a real WPA2/WPA3 AP, LAN-client internet forwarding/NAT and reboot recovery with a saved real profile still need field verification. They cannot be established by scanning or direct Pi internet access alone. The dashboard status deliberately continues to say internet unverified; no automatic reachability detector has been added.
+Successful authentication to a real WPA2/WPA3 AP, LAN-client internet forwarding/NAT and reboot recovery with a saved real profile still need field verification. They cannot be established by scanning or direct Pi internet access alone. Wi-Fi association remains separate from internet verification; the Provider portal card now reports the independent isolated detector’s result.
+
+## Captive portal review
+
+The Provider portal card now detects and verifies the Alfa uplink independently, displays plain-text terms/actions, and offers Approve Once, Approve & Remember, Retry and Cancel. Simple recognized WatchGuard acceptance is supported, with renewed review for changed terms, origin or requirements. See [the operating and implementation guide](CAPTIVE_IMPLEMENTATION.md). Use `install.sh --captive` for idempotent feature upgrades; the targeted baseline installer above remains for the earlier radio/LAN bootstrap. SOCKS fallback remains deferred.

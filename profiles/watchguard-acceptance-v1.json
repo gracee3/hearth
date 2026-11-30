@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "watchguard-acceptance-v1",
+  "description": "Simple WatchGuard acceptance form; first target Samuels Public Library",
+  "selectors": {
+    "form": "#hsFormId",
+    "terms": "#hsEulaTxtId",
+    "accept": "#hsAcceptCkbId",
+    "submit": "#hsContinueId"
+  },
+  "method": "POST",
+  "action_path": "/wgcgi.cgi",
+  "actions": [
+    {
+      "check": "#hsAcceptCkbId"
+    },
+    {
+      "click": "#hsContinueId"
+    }
+  ],
+  "submit_text": "Continue"
+}

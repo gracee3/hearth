@@ -1,6 +1,6 @@
 # Verified system maintenance
 
-Optional browser provisioning was subsequently completed on 2026-11-30 without additional APT packages. See [the provisioning record](BROWSER_PROVISIONING.md) for pinned artifacts, sandbox validation, storage usage and rollback. Portal automation remains pending.
+Optional browser provisioning was subsequently completed on 2026-11-30 without additional APT packages. See [the provisioning record](BROWSER_PROVISIONING.md) for pinned artifacts, sandbox validation, storage usage and rollback. The subsequent [captive engine implementation](CAPTIVE_IMPLEMENTATION.md) adds isolated detection, dashboard review and matching remembered acceptance without further packages. Live provider submission remains pending explicit operator approval.
 
 ## 2026-11-30: system updates and temporary upstream access
 

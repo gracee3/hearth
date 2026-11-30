@@ -18,10 +18,10 @@ FILES = {"/": ("index.html", "text/html; charset=utf-8"),
          "/style.css": ("style.css", "text/css; charset=utf-8")}
 
 
-def helper(data):
+def helper(data, path=HELPER):
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
         client.settimeout(28)
-        client.connect(HELPER)
+        client.connect(path)
         client.sendall(json.dumps(data).encode() + b"\n")
         with client.makefile("rb") as stream:
             result = stream.readline(131073)
@@ -82,20 +82,22 @@ def make_handler(password):
             if self.path in FILES:
                 filename, content_type = FILES[self.path]
                 self.respond(200, (ASSETS / filename).read_bytes(), content_type)
+            elif self.path == "/api/portal/status":
+                self.operation({"action": "status"}, captive=True)
             elif self.path == "/api/status":
                 self.operation({"action": "status"})
             else:
                 self.respond(404, {"error": "Not found."})
 
-        def operation(self, data):
+        def operation(self, data, captive=False):
             try:
-                result = helper(data)
+                result = helper(data, "/run/hearth-captive/control.sock") if captive else helper(data)
                 if result.get("ok"):
                     self.respond(200, result["data"])
                 else:
                     self.respond(400, {"error": result.get("error", "Wi-Fi operation failed.")})
             except (OSError, ValueError, KeyError):
-                self.respond(503, {"error": "Wi-Fi service unavailable. The local LAN remains available."})
+                self.respond(503, {"error": "Local control service unavailable. The local LAN remains available."})
 
         def do_POST(self):
             if not self.authorized():
@@ -118,6 +120,12 @@ def make_handler(password):
                 self.respond(400, {"error": "Invalid request."})
                 return
             actions = {"/api/wifi/scan": "scan", "/api/wifi/connect": "connect", "/api/wifi/disconnect": "disconnect"}
+            portal_actions = {"/api/portal/approve-once": "approve_once", "/api/portal/approve-remember": "approve_remember",
+                              "/api/portal/retry": "retry", "/api/portal/cancel": "cancel"}
+            if self.path in portal_actions:
+                data["action"] = portal_actions[self.path]
+                self.operation(data, captive=True)
+                return
             if self.path not in actions:
                 self.respond(404, {"error": "Not found."})
                 return

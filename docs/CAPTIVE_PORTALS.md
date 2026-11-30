@@ -1,6 +1,6 @@
 # Captive portal automation and provisioning
 
-Decision date: 2026-11-30. Status: approved design direction; implementation and Pi validation pending. This extends [WIFI_PORTAL.md](WIFI_PORTAL.md) and the existing dashboard, not a replacement for the current network stack.
+Decision date: 2026-11-30. Status: milestones 1–4 implemented; offline browser fixtures and live isolated detection/HTTPS verification validated. Live authentication requires appropriate approval. This extends [WIFI_PORTAL.md](WIFI_PORTAL.md) and the existing dashboard, not a replacement for the current network stack.
 
 ## Dependency baseline
 
@@ -93,7 +93,7 @@ Dashboard shows per-WAN state, portal recognition, required actions, review/appr
 
 ## Implementation milestones
 
-Milestones 1–2 are implemented and verified on the Pi; see [the provisioning guide](BROWSER_PROVISIONING.md) and [observed inventory](../provision/observed-pi.json). Remaining milestones are pending. No live portal forms were submitted during provisioning.
+Milestones 1–2 are implemented and verified on the Pi; see [the provisioning guide](BROWSER_PROVISIONING.md) and [observed inventory](../provision/observed-pi.json). Milestones 3–4 are implemented as a combined functional milestone; see [the implementation and validation guide](CAPTIVE_IMPLEMENTATION.md). SOCKS fallback/routing integration and approved live authentication validation remain pending. No live portal forms were submitted during implementation.
 
 1. Install and verify pinned browser environment on Pi; commit actual provisioning decisions and inventory summary; no live portal submission yet.
 2. Add idempotent provisioning module, lock/manifest and tests; keep base installer lightweight.
@@ -102,4 +102,4 @@ Milestones 1–2 are implemented and verified on the Pi; see [the provisioning g
 5. Add per-WAN SOCKS fallback and routing integration; test isolation with multiple uplinks.
 6. Conduct explicit authorized live tests and document results, limitations and rollback.
 
-No installation or live testing is claimed by this document.
+The linked inventory and implementation records distinguish installed capabilities, offline tests, live read-only diagnostics and the still-pending live authentication test.

@@ -137,6 +137,21 @@ class HttpTests(unittest.TestCase):
             self.assertEqual(response_headers["Cache-Control"], "no-store")
             self.assertIn("frame-ancestors 'none'", response_headers["Content-Security-Policy"])
 
+    def test_portal_routes_preserve_authentication_csrf_and_helper_boundary(self):
+        self.assertEqual(self.request('GET','/api/portal/status')[0],401)
+        headers = {**self.auth(), 'Content-Type':'application/json','Origin':'https://10.42.0.1:8443','X-Hearth-Request':'1'}
+        with patch.object(server,'helper',return_value={'ok':True,'data':{'state':'awaiting_approval'}}) as helper:
+            status,body,_ = self.request('GET','/api/portal/status',headers=self.auth())
+            self.assertEqual(status,200)
+            self.assertEqual(helper.call_args.args,({'action':'status'},'/run/hearth-captive/control.sock'))
+            status,body,_ = self.request('POST','/api/portal/approve-once',json.dumps({'action':'approve_remember','review_id':'review','fingerprint':'hash'}),headers)
+            self.assertEqual(status,200)
+            self.assertEqual(helper.call_args.args[0]['action'],'approve_once')
+            helper.reset_mock()
+            headers['Origin']='https://foreign.invalid'
+            self.assertEqual(self.request('POST','/api/portal/approve-remember','{}',headers)[0],403)
+            helper.assert_not_called()
+
     def test_body_limit_and_unknown_paths(self):
         headers = {**self.auth(), "Content-Type": "application/json", "Origin": "https://10.42.0.1:8443", "X-Hearth-Request": "1"}
         self.assertEqual(self.request("POST", "/api/wifi/connect", "x" * 4097, headers)[0], 400)
