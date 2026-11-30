@@ -46,3 +46,9 @@ SSH succeeded as `emmy` over the wired trusted LAN with the existing Hearth key 
 ## Subsequent Alfa manual proxy milestone
 
 The [Alfa SOCKS5 implementation](MANUAL_PROXY.md) subsequently verified SSH Unix-socket access with the existing administrative account, isolated remote DNS/HTTPS, expiry, cancellation, simulated context changes, denied destinations, rollback and no-op apply on the Pi. It preserves this wave's dashboard health summary and optional telemetry API. It does not activate telemetry, household DNS, QoS, new WAN adapters or routing selection, and it does not close their field gates. Its isolated manual table/priority is 10424, separate from captive 10423 and the reserved future WAN tables 10430–10433.
+
+### Collector activation after handoff
+
+After the manual-proxy deployment at `01c2df6`, all 75 Python tests passed in the integration worktree. Over wired SSH, the collector-only plan, apply, check, and unchanged repeat apply succeeded. The authenticated dashboard returned a fresh sample and the existing captive endpoint reported verified online connectivity. The collector reported Alfa association, RSSI, interface counters, and Pi temperature. Its process RSS was about 12.6 MiB after reapply. Rollback removed the runtime snapshot and left the dashboard, Wi-Fi controller, captive coordinator, and dnsmasq active. Reapply restored the collector and passed check. It is enabled for boot. No reboot was performed.
+
+The collector was enabled without Node Exporter or a WAN probe target. The package installation and LAN-only listener test, independent WAN failover, AdGuard Home cutover, and CAKE activation remain open. No changes were made to Pi routes, DNS, firewall, or laptop Wi-Fi.
