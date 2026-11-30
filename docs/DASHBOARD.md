@@ -94,3 +94,9 @@ The Provider portal card now detects and verifies the Alfa uplink independently,
 ## Manual authentication and saved approvals
 
 The manual session card starts a 5/15/30-minute Alfa SOCKS5 web proxy through an authenticated SSH Unix-socket forward, shows expiry, and offers Stop and Verify connectivity. Manual sessions are independent of automatic jobs. Saved consent has View, Disable and Forget controls; revocation cancels matching in-flight automatic permission without ending the provider or manual session. See [operation and account access setup](MANUAL_PROXY.md).
+
+## Local credential changes
+
+The admin password and trusted AP passphrase are separate. To rotate the dashboard password today, use wired SSH, edit `/etc/hearth/portal/admin-password` with `sudoedit`, retain its existing ownership and permissions, then run `sudo systemctl restart hearth-portal`. Verify the new login from a private browser window before closing SSH. Replace any separately saved local credential copy if you use it for scripts. Dashboard rotation does not restart the access point.
+
+The baseline AP installer derives the WPA2 key from `/etc/hearth/trusted-wifi-password` and the fixed SSID `Hearth`, then writes `/etc/hostapd/hearth.conf`. An SSID change requires rebuilding the derived key with the new SSID even if the passphrase stays the same. The current installer does not expose an SSID setting. Avoid making ad hoc SSID changes in the generated file because a later baseline reinstall can overwrite them. Restarting `hearth-ap` disconnects Wi-Fi clients. Keep wired SSH available during any AP change. There is currently no dashboard credential editor.

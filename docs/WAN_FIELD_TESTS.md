@@ -61,3 +61,7 @@ With the Mini absent, the Pi passed plan, apply, check, unchanged repeat apply, 
 ### SPL DNS recovery
 
 A phone joined the trusted AP and obtained an IPv4 lease, but Android reported no internet. The Alfa's DHCP search suffix was installed as a route-only domain. With the Mini absent, systemd-resolved had no default DNS link for ordinary public lookups. The Alfa is now explicitly eligible for default DNS via `DNSDefaultRoute=yes`. The Starlink profile still has the more specific root route-only domain when it has a resolver, and the captive worker still uses its own lease resolver. After live activation, a trusted wired query to `10.42.0.1` resolved the Android probe hostname, and the Pi received HTTP 204 from that endpoint. Handset confirmation remains pending.
+
+### SPL and trusted services after reboot
+
+The first controlled reboot restored trusted SSH, the onboard AP, the dashboard and metrics. The Alfa was present but had no saved upstream profile. SPL was reconnected through the dashboard and the Wi-Fi helper persisted the profile after association and DHCP. A second reboot verified automatic Alfa association and default route recovery with the saved profile. Trusted LAN DNS resolved the Android probe hostname, the Pi received HTTP 204, and the captive coordinator independently reported verified upstream HTTPS. The textfile scrape reported zero errors after the first fresh associated sample. Local services were accessible while the Alfa was still scanning. No manual provider acceptance was needed during the second reboot.
