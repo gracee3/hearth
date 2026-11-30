@@ -38,3 +38,7 @@ Debian trixie lists Node Exporter 1.9.0-1+b4 for ARM64. The Pi's installed versi
 3. Exercise each available WAN separately, then test overlapping WANs, hotplug, captive transitions, DNS and route isolation, and forced failures. Check that SSH, dashboard and captive automation survive. Test SOCKS authentication, expiry and WAN loss once the per-WAN transport is ready.
 4. Stage DNS alongside the existing service, check local names and household exceptions, then simulate failure and recover the original DNS path. Verify that captive namespace resolution still uses the provider resolver.
 5. Verify CAKE and IFB on the Pi and measure idle and loaded latency, CPU, and throughput before choosing rates. Test both directions and measure after rollback.
+
+### Read-only Pi follow-up
+
+SSH succeeded as `emmy` over the wired trusted LAN with the existing Hearth key and `HostKeyAlias=rpiiv.local`. Passwordless sudo worked. The dashboard, Wi-Fi controller, captive coordinator, and dnsmasq were all active. The Pi runs kernel `6.18.60+rpt-rpi-v8`; on-disk CAKE and IFB modules were found, and the Alfa reported a `noqueue` root qdisc. Its interface counters, temperature, and Wi-Fi association were available to a one-shot collector run streamed over SSH. Only the Alfa among the four managed WAN identities was present. The Pi reported Node Exporter candidate `1.9.0-1+b4`, with no package installed or TCP listener on port 9100. This pass left Pi services and laptop Wi-Fi in place while coordinating deployment ownership.

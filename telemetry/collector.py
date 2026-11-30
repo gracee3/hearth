@@ -58,7 +58,7 @@ def collect(sysfs=Path("/sys"), health=HEALTH, now=None):
     if temperature is not None:
         result["temperature_celsius"] = number(temperature / 1000, -40, 150)
     throttling = re.fullmatch(r"throttled=(0x[0-9a-fA-F]+)\s*",
-                             command("vcgencmd", "get_throttled"))
+                             command("/usr/bin/vcgencmd", "get_throttled"))
     if throttling:
         result["throttled"] = bool(int(throttling.group(1), 16) & 4)
     for interface in WANS:
@@ -79,7 +79,7 @@ def collect(sysfs=Path("/sys"), health=HEALTH, now=None):
             row[f"{direction}_bytes_total"] = number(
                 read_int(device / "statistics" / f"{direction}_bytes"), 0, 2**64 - 1)
         if interface == "wan-wifi" and device.exists():
-            link = command("iw", "dev", interface, "link")
+            link = command("/usr/sbin/iw", "dev", interface, "link")
             row["associated"] = (True if link.startswith("Connected to ") else
                                  False if link.strip() == "Not connected." else None)
             signal = re.search(r"^\s*signal:\s*(-?\d+) dBm", link, re.MULTILINE)
