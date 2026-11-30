@@ -194,15 +194,23 @@ async function refreshNetwork() {
   const summary = document.getElementById("network-summary");
   try {
     const data = await api("/api/network/status");
+    const labels = {
+      "wan-sat": "Starlink", "wan-cell": "Cellular",
+      "wan-wifi": "Alfa Wi-Fi", "wan-phone": "Android tether",
+    };
+    const selection = byId("selection-summary");
+    const preview = data.selection_preview;
+    selection.hidden = !preview;
+    if (preview) {
+      selection.textContent = "Routing preview · " + preview.mode + " · " +
+        (labels[preview.selected] || "no eligible WAN");
+      if (labels[preview.pending]) selection.textContent += " · considering " + labels[preview.pending];
+    }
     const age = Date.now() / 1000 - data.sampled_at;
     if (!Number.isFinite(data.sampled_at) || age < -5 || age > 90) {
       summary.textContent = "Telemetry unavailable or stale";
       return;
     }
-    const labels = {
-      "wan-sat": "Starlink", "wan-cell": "Cellular",
-      "wan-wifi": "Alfa Wi-Fi", "wan-phone": "Android tether",
-    };
     const health = Object.entries(labels).map(([name, label]) =>
       label + " " + (data.wans[name] || "unknown")
     );
@@ -210,8 +218,13 @@ async function refreshNetwork() {
     if (Number.isFinite(data.temperature_celsius)) {
       health.push(data.temperature_celsius.toFixed(1) + " °C");
     }
+    if (data.energy_mode) health.push("Energy mode " + data.energy_mode);
+    if (data.energy_advisory && data.energy_advisory !== data.energy_mode) {
+      health.push("Suggested " + data.energy_advisory);
+    }
     summary.textContent = health.join(" · ");
   } catch {
+    byId("selection-summary").hidden = true;
     summary.textContent = "Telemetry unavailable";
   }
 }

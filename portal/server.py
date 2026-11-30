@@ -9,11 +9,14 @@ from pathlib import Path
 import socket
 import ssl
 import threading
+import time
 
 HELPER = "/run/hearth-wifi/control.sock"
 ASSETS = Path("/usr/local/share/hearth/portal")
 WAN_NAMES = ("wan-sat", "wan-cell", "wan-wifi", "wan-phone")
 WAN_STATES = ("absent", "unconfigured", "unknown", "online", "offline")
+SELECTION = Path("/run/hearth-wan/selection.json")
+ENERGY_MODES = ("full", "normal", "conservation", "critical", "offline", "recovery")
 TELEMETRY = Path("/run/hearth-telemetry/status.json")
 CONFIG = Path("/etc/hearth/portal")
 HOSTS = {"10.42.0.1:8443", "rpiiv.local:8443", "hearth.home.arpa:8443"}
@@ -38,15 +41,42 @@ def finite_number(value):
     return type(value) in (int, float) and math.isfinite(value)
 
 
-def network_summary():
+def snapshot(path):
+    with path.open("rb") as stream:
+        payload = stream.read(65537)
+    if len(payload) > 65536:
+        raise ValueError("Oversized snapshot")
+    data = json.loads(payload)
+    if not isinstance(data, dict) or data.get("version") != 1:
+        raise ValueError("Unsupported snapshot version")
+    return data
+
+
+def selection_preview():
     try:
-        with TELEMETRY.open("rb") as stream:
-            payload = stream.read(65537)
-        if len(payload) > 65536:
-            raise ValueError("Oversized telemetry snapshot")
-        data = json.loads(payload)
-        if data.get("version") != 1:
-            raise ValueError("Unsupported telemetry version")
+        data = snapshot(SELECTION)
+        timestamp = data["evaluated_at"]
+        if not finite_number(timestamp) or not 0 <= time.time() - timestamp <= 45:
+            return None
+        mode = data["mode"]
+        if mode not in ("auto", "prefer", "pin"):
+            return None
+        return {
+            "mode": mode,
+            "selected": data.get("selected") if data.get("selected") in WAN_NAMES else None,
+            "pending": data.get("pending") if data.get("pending") in WAN_NAMES else None,
+        }
+    except (OSError, ValueError, KeyError, TypeError, RecursionError, OverflowError):
+        return None
+
+
+def network_summary():
+    result = {"sampled_at": None, "wans": {}}
+    preview = selection_preview()
+    if preview is not None:
+        result["selection_preview"] = preview
+    try:
+        data = snapshot(TELEMETRY)
         sampled_at = data["sampled_at"]
         temperature = data.get("temperature_celsius")
         active = data.get("active")
@@ -54,14 +84,20 @@ def network_summary():
         for name in WAN_NAMES:
             state = data["wans"].get(name, {}).get("state")
             wans[name] = state if state in WAN_STATES else "unknown"
-        return {
+        result.update({
             "sampled_at": sampled_at if finite_number(sampled_at) else None,
             "active": active if active in WAN_NAMES else None,
             "temperature_celsius": temperature if finite_number(temperature) else None,
             "wans": wans,
-        }
+        })
+        energy = data.get("energy")
+        if isinstance(energy, dict) and energy.get("mode") in ENERGY_MODES:
+            result["energy_mode"] = energy["mode"]
+        if isinstance(energy, dict) and energy.get("advisory_mode") in ENERGY_MODES:
+            result["energy_advisory"] = energy["advisory_mode"]
     except (OSError, ValueError, AttributeError, KeyError, TypeError, RecursionError, OverflowError):
-        return {"sampled_at": None, "wans": {}}
+        pass
+    return result
 
 
 def settings_inventory():
