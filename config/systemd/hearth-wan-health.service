@@ -3,9 +3,9 @@ Description=Hearth advisory IPv4 WAN health sample
 
 [Service]
 Type=oneshot
-WorkingDirectory=/opt/hearth
-EnvironmentFile=/etc/hearth/wan-health.env
-ExecStart=/usr/bin/python3 -B -m wan.health --publish --target ${HEARTH_WAN_PROBE_IPV4}
+WorkingDirectory=/opt/hearth/wan-health
+EnvironmentFile=/opt/hearth/wan-health/wan-health.env
+ExecStart=/usr/bin/python3 -B /opt/hearth/wan-health/health.py --publish --target ${HEARTH_WAN_PROBE_IPV4}
 RuntimeDirectory=hearth-wan
 RuntimeDirectoryPreserve=yes
 UMask=0022

@@ -27,7 +27,22 @@ python3 -m unittest discover -s tests -p 'test_wan_health.py'
 systemd-analyze verify config/systemd/hearth-wan-health.service config/systemd/hearth-wan-health.timer
 ```
 
-The example shaping rates demonstrate the input format. Determine production rates from measurements. The candidate units expect the repository module at `/opt/hearth/wan/health.py` and the target in `/etc/hearth/wan-health.env`. They are opt-in artifacts. After the first successful unit execution, run `python3 -B -m wan.health --check` to verify the runtime snapshot is current and structurally valid. Check is read-only and accepts a valid all-absent snapshot. To stop a trial, run `systemctl disable --now hearth-wan-health.timer`, then `systemctl stop hearth-wan-health.service`; remove its owned runtime snapshot and any staged candidate unit, module and environment files if retiring the trial. Capture and preserve any earlier unit contents before installing a changed version. Use the existing deployment lock on the Pi.
+The example shaping rates demonstrate the input format. Determine production rates from measurements.
+
+## Optional Pi provisioning
+
+Run from a trusted checkout copied to the Pi. Choose a public IPv4 probe target whose operator permits the traffic.
+
+```sh
+python3 -B scripts/provision-wan-health.py plan --target "$HEARTH_WAN_PROBE_IPV4"
+sudo python3 -B scripts/provision-wan-health.py apply --target "$HEARTH_WAN_PROBE_IPV4"
+python3 -B scripts/provision-wan-health.py check
+sudo python3 -B scripts/provision-wan-health.py rollback
+```
+
+Plan and check read deployment state. Apply checks that native tools already exist, refuses unmanaged unit paths, verifies staged systemd units, runs an initial sample and enables the timer after successful snapshot validation. A valid all-absent snapshot passes. Identical healthy apply performs no file changes or service restarts. The feature lock serializes apply and rollback at `/opt/hearth/.wan-health-deploy.lock`. Schedule Pi changes serially with other agents.
+
+The sampler code, target and ownership manifest live in `/opt/hearth/wan-health`; units live in `/etc/systemd/system`. The manifest records SHA-256 digests. Failed activation removes newly installed owned files after stopping the sampler. Explicit rollback stops both units, clears sampler runtime state and removes its owned files. Roll back and reapply to change the target or update the installed package. Resolve ownership conflicts or drift manually before retrying. The installer has no route, firewall, DNS, interface or package operations.
 
 Snapshot contract at `/run/hearth-wan/status.json` has `version: 1`, Unix seconds in `sampled_at`, advisory `active` WAN or null, and `wans` keyed by the four fixed interface names. Each record has `state` (absent, unconfigured, unknown, online or offline), `rtt_seconds` and `packet_loss_ratio` as nullable numbers. Lease fingerprint and streak support local hysteresis and are internal fields. Telemetry must treat stale snapshots as unavailable and use sysfs for interface byte counters.
 
