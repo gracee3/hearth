@@ -1,0 +1,21 @@
+# Replace WPA_PSK_HEX with a derived 64-character PSK before installation.
+# Live file must be root-owned, mode 0600. Never commit live credentials.
+interface=wlan0
+driver=nl80211
+bridge=br-lan
+ssid=Hearth
+country_code=US
+ieee80211d=1
+hw_mode=g
+channel=6
+ieee80211n=1
+wmm_enabled=1
+auth_algs=1
+wpa=2
+wpa_key_mgmt=WPA-PSK
+rsn_pairwise=CCMP
+ieee80211w=1
+wpa_psk=WPA_PSK_HEX
+ap_isolate=0
+max_num_sta=32
+ctrl_interface=/run/hostapd

@@ -4,6 +4,8 @@ Configured and verified on the existing Pi on 2026-11-30. This is a local manage
 
 This records the management-only handoff. The later [dashboard deployment](DASHBOARD.md) keeps the same LAN address but enables LAN DNS, gateway advertisement and restricted IPv4 forwarding/NAT through the Alfa. It also changes the laptop profile to accept that gateway at a lower priority than existing Wi-Fi. Use the dashboard document for current behavior.
 
+The subsequent [shared trusted LAN](TRUSTED_LAN.md) bridges this adapter with the onboard Hearth Wi-Fi hotspot. The LAN address now belongs to `br-lan`; the physical USB port has no separate address. This historical handoff record remains for recovery context.
+
 ## Hardware and addressing
 
 | Role | Observed hardware | Interface | Configuration |

@@ -48,13 +48,24 @@ def decode_ssid(value):
     return bytes(result)
 
 
-def parse_scan(text):
+def local_ap_address():
+    if not Path("/sys/class/net/br-lan/brif/wlan0").exists():
+        return ""
+    try:
+        return Path("/sys/class/net/wlan0/address").read_text().strip().lower()
+    except OSError:
+        return ""
+
+
+def parse_scan(text, excluded_bssids=()):
     networks = {}
     for line in text.splitlines():
         fields = line.split("\t", 4)
         if len(fields) != 5:
             continue
-        _, frequency, signal, flags, escaped = fields
+        bssid, frequency, signal, flags, escaped = fields
+        if bssid.lower() in excluded_bssids:
+            continue
         try:
             raw = decode_ssid(escaped)
             if not 1 <= len(raw) <= 32:
@@ -166,10 +177,12 @@ class Manager:
                 else:
                     raise WifiError("Scan timed out. Try again.")
             with Control() as control:
-                return {"networks": parse_scan(control.request("SCAN_RESULTS"))}
+                return {"networks": parse_scan(control.request("SCAN_RESULTS"), {local_ap_address()})}
 
     def connect(self, data):
         raw = ssid_bytes(data.get("ssid_hex"))
+        if raw == b"Hearth" and local_ap_address():
+            raise WifiError("Hearth is your private LAN. Choose an external Wi-Fi network.")
         mode, password = data.get("mode"), data.get("password", "")
         if mode not in ("wpa2", "wpa3", "open"):
             raise WifiError("Choose WPA2 Personal, WPA3 Personal, or open Wi-Fi.")

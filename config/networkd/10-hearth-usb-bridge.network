@@ -1,0 +1,14 @@
+# Install as 10-hearth-usb-lan.network, replacing its standalone address.
+[Match]
+Name=lan-usb
+Driver=ax88179_178a
+
+[Link]
+RequiredForOnline=no
+
+[Network]
+Bridge=br-lan
+ConfigureWithoutCarrier=yes
+DHCP=no
+IPv6AcceptRA=no
+LinkLocalAddressing=no

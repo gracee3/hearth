@@ -1,0 +1,14 @@
+[Match]
+Name=wlan0
+Driver=brcmfmac
+
+[Link]
+RequiredForOnline=no
+
+[Network]
+KeepMaster=yes
+ConfigureWithoutCarrier=yes
+DHCP=no
+IPv6AcceptRA=no
+LinkLocalAddressing=no
+# hostapd adds the radio to br-lan after changing it into AP mode.

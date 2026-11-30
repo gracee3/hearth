@@ -1,0 +1,7 @@
+# The live deployment preserves the wired port's MAC on this bridge.
+[NetDev]
+Name=br-lan
+Kind=bridge
+
+[Bridge]
+STP=no

@@ -31,8 +31,10 @@ Raspberry Pi 4, Raspberry Pi OS Lite 64-bit (Debian-based), stock kernel and fir
 | WAN 2 | Netgear Nighthawk MR6500 | USB tethering | wan-cell |
 | WAN 3 | Alfa USB Wi-Fi adapter | Wi-Fi station | wan-wifi |
 | WAN 4 | Android phone | USB tethering | wan-phone |
-| LAN | Pi 4 onboard Wi-Fi | Access point | lan-wifi |
+| LAN | Pi 4 onboard Wi-Fi | Access point | wlan0, member of br-lan (configured) |
 | Wired LAN | ASIX AX88179 USB Ethernet adapter | USB Ethernet | lan-usb (configured) |
+
+The two trusted LAN ports share `br-lan` and `10.42.0.1/24`. SSID **Hearth** is configured with WPA2 Personal; credentials remain private outside Git. Ethernet and hotspot clients have the same trusted access. Guest networking is not implemented and will require a separate network and explicit isolation.
 
 All four WANs terminate independently at the Pi. The Pi provides routing, firewall, NAT, DNS, DHCP and traffic policy to a permanent private Wi-Fi network. Proposed SSID: Hearth; subnet: 10.42.0.0/24; local name: hearth.home.arpa. Use WPA2/WPA3 as supported. Credentials must not be committed.
 

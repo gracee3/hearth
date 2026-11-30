@@ -1,0 +1,18 @@
+[Unit]
+Description=Hearth onboard trusted Wi-Fi access point
+After=systemd-networkd.service
+Requires=systemd-networkd.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStartPre=/usr/sbin/ip link show br-lan
+ExecStartPre=/usr/bin/python3 -c "from pathlib import Path; [p.write_text('0') for p in Path('/sys/class/net/wlan0/phy80211').glob('rfkill*/soft')]"
+ExecStart=/usr/sbin/hostapd /etc/hostapd/hearth.conf
+Restart=on-failure
+RestartSec=3
+ProtectHome=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -4,7 +4,9 @@ set -euo pipefail
 export PATH="/usr/sbin:/sbin:$PATH"
 [[ $(id -u) == 0 ]] || { echo "Run on the Pi as root." >&2; exit 1; }
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-ip -4 address show dev lan-usb | grep -q '10.42.0.1/24'
+lan=lan-usb
+if ip -4 address show dev br-lan 2>/dev/null | grep -q '10.42.0.1/24'; then lan=br-lan; fi
+ip -4 address show dev "$lan" | grep -q '10.42.0.1/24'
 for tool in python3 openssl nft dnsmasq wpa_supplicant ethtool; do command -v "$tool" >/dev/null; done
 interface=wan-wifi
 [[ -d /sys/class/net/$interface ]] || interface=wlan1
@@ -15,6 +17,7 @@ backup=/root/hearth-portal-backup-$(date +%Y%m%d-%H%M%S)
 install -d -m 700 "$backup"
 cp -a /etc/nftables.conf "$backup/nftables.conf"
 cp -a /etc/hearth/dnsmasq-lan.conf "$backup/dnsmasq-lan.conf"
+sysctl -n net.ipv4.ip_forward >"$backup/ip_forward"
 [[ ! -e /etc/sysctl.d/70-hearth-router.conf ]] || cp -a /etc/sysctl.d/70-hearth-router.conf "$backup/router.conf"
 cat >"$backup/rollback.sh" <<'ROLLBACK'
 #!/bin/bash
@@ -27,7 +30,7 @@ cp -a "$backup/dnsmasq-lan.conf" /etc/hearth/dnsmasq-lan.conf
 nft -f /etc/nftables.conf
 rm -f /etc/sysctl.d/70-hearth-router.conf
 if [[ -e "$backup/router.conf" ]]; then cp -a "$backup/router.conf" /etc/sysctl.d/70-hearth-router.conf; fi
-sysctl -w net.ipv4.ip_forward=0
+sysctl -w "net.ipv4.ip_forward=$(cat "$backup/ip_forward")"
 systemctl restart dnsmasq
 rm -f "$backup/pending"
 logger -t hearth 'Dashboard routing rolled back; trusted LAN preserved'
@@ -66,12 +69,18 @@ if [[ $interface != wan-wifi ]]; then
 fi
 networkctl reload
 networkctl reconfigure wan-wifi
-dnsmasq --test --conf-file="$root/config/dnsmasq/hearth-wifi-lan.conf"
-nft -c -f "$root/config/nftables/hearth-wifi-router.nft"
-install -m 644 "$root/config/dnsmasq/hearth-wifi-lan.conf" /etc/hearth/dnsmasq-lan.conf
-install -m 644 "$root/config/nftables/hearth-wifi-router.nft" /etc/nftables.conf
+dns_config=$root/config/dnsmasq/hearth-wifi-lan.conf
+firewall_config=$root/config/nftables/hearth-wifi-router.nft
+if [[ $lan == br-lan ]]; then
+    dns_config=$root/config/dnsmasq/hearth-trusted-lan.conf
+    firewall_config=$root/config/nftables/hearth-trusted-router.nft
+fi
+dnsmasq --test --conf-file="$dns_config"
+nft -c -f "$firewall_config"
+install -m 644 "$dns_config" /etc/hearth/dnsmasq-lan.conf
+install -m 644 "$firewall_config" /etc/nftables.conf
 install -m 644 "$root/config/sysctl/70-hearth-router.conf" /etc/sysctl.d/
-install -m 644 "$root"/config/systemd/hearth-*.service /etc/systemd/system/
+install -m 644 "$root/config/systemd/hearth-wpa.service" "$root/config/systemd/hearth-wifi.service" "$root/config/systemd/hearth-portal.service" /etc/systemd/system/
 systemctl daemon-reload
 systemd-analyze verify /etc/systemd/system/hearth-wpa.service /etc/systemd/system/hearth-wifi.service /etc/systemd/system/hearth-portal.service
 nft -f /etc/nftables.conf

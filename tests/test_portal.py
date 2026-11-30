@@ -16,6 +16,14 @@ import server
 
 
 class WifiTests(unittest.TestCase):
+    def test_private_ap_is_not_offered_as_an_upstream(self):
+        scan = "aa:bb:cc:dd:ee:ff\t2437\t-10\t[WPA2-PSK-CCMP][ESS]\tHearth\n"
+        self.assertEqual(wifi.parse_scan(scan, {"aa:bb:cc:dd:ee:ff"}), [])
+        with patch.object(wifi, "local_ap_address", return_value="aa:bb:cc:dd:ee:ff"), \
+             patch.object(wifi, "Control") as control, self.assertRaises(wifi.WifiError):
+            wifi.Manager().connect({"ssid_hex": b"Hearth".hex(), "mode": "wpa2", "password": "testpassword"})
+        control.assert_not_called()
+
     def test_scan_decodes_ssid_bytes_and_deduplicates_by_security(self):
         rows = "bssid / frequency / signal level / flags / ssid\n"
         rows += "aa\t2412\t-70\t[WPA2-PSK-CCMP][ESS]\tCafe\\x20WiFi\n"

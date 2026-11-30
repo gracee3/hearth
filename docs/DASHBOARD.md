@@ -1,16 +1,16 @@
 # Local Wi-Fi dashboard
 
-The first dashboard is installed on the existing Pi at **https://10.42.0.1:8443/** over the trusted USB Ethernet LAN. The onboard Wi-Fi AP is still unconfigured. The admin page is not reachable through the Alfa WAN.
+The dashboard is installed on the existing Pi at **https://10.42.0.1:8443/** over either trusted USB Ethernet or the onboard **Hearth** Wi-Fi hotspot. Both use the [same trusted LAN bridge](TRUSTED_LAN.md). The admin page is not reachable through the Alfa WAN.
 
 ## Use it
 
-1. Keep the laptop connected to the USB Ethernet adapter and the `hearth-lan` NetworkManager profile.
+1. Connect by USB Ethernet using the `hearth-lan` profile, or join **Hearth** Wi-Fi using the separate hotspot password documented in [the trusted LAN guide](TRUSTED_LAN.md).
 2. Open the dashboard. It uses a self-signed certificate generated on this Pi; verify/accept the local certificate exception on first use.
 3. Log in as `admin`. The generated password is in `/etc/hearth/portal/admin-password` on the Pi, readable by root and the web service. The provisioning laptop also has a private copy in `~/.local/state/hearth/portal-login.txt`, and the public certificate in `portal-server.crt` beside it. None are committed.
 4. Click **Scan networks**, choose an SSID, confirm the security mode, enter its password, and connect. Hidden SSIDs can be entered manually.
 5. Wait for Wi-Fi association and an IPv4 address. Internet access remains explicitly unverified; a library/campsite may require its own browser login.
 
-For provider sign-in, disconnect the laptop's other Wi-Fi connection so browser traffic uses Hearth. The page includes an explicit external HTTP link that can trigger a provider redirect. It does not proxy provider pages, collect provider account credentials or promise compatibility with every captive portal.
+For provider sign-in, keep the Ethernet or Hearth Wi-Fi connection active and disconnect other internet connections so browser traffic uses Hearth. The page includes an explicit external HTTP link that can trigger a provider redirect. It does not proxy provider pages, collect provider account credentials or promise compatibility with every captive portal.
 
 The laptop profile now accepts the Pi's DHCP gateway/DNS at route metric 700 and DNS priority 200. The current Wi-Fi internet route at metric 600 remains preferred while connected; when that Wi-Fi connection is removed, the wired Hearth route is available. The Pi itself still needs an Alfa upstream connection before it can supply internet.
 
@@ -38,7 +38,7 @@ The initial backend uses the Python standard library already installed in Raspbe
 
 The helper uses the supplicant Unix control protocol. Wi-Fi credentials are not placed in argv, shell commands, URLs or access logs. The web process cannot open the supplicant socket directly. Both Python services have empty capability sets and restricted filesystem access. Only the supplicant startup step clears the Alfa's saved soft radio block; it does not unblock Bluetooth or configure the onboard radio.
 
-The HTTPS service binds to `10.42.0.1:8443`, and the firewall also checks ingress on `lan-usb`. Basic admin authentication is protected by TLS. Mutation requests require a matching Origin and custom header; no CORS is enabled. The page uses same-origin assets, no browser credential storage implemented by the app, and a restrictive content security policy.
+The HTTPS service binds to `10.42.0.1:8443`, and the firewall also checks ingress on `br-lan`, the shared trusted Ethernet/AP bridge. Basic admin authentication is protected by TLS. Mutation requests require a matching Origin and custom header; no CORS is enabled. The page uses same-origin assets, no browser credential storage implemented by the app, and a restrictive content security policy.
 
 Actual endpoints are synchronous/bounded, rather than the future operation-ID API in the broader design:
 
@@ -56,8 +56,8 @@ No API accepts an arbitrary interface, command, filesystem path or URL to fetch.
 - [WAN hardware match](../config/networkd/30-hearth-wifi-wan.link.example), with the observed permanent MAC substituted privately on the Pi.
 - [WAN networkd DHCP](../config/networkd/30-hearth-wifi-wan.network), metric 600, IPv4 only.
 - [Supplicant starter configuration](../config/wpa/wan-wifi.conf.example), installed as `/etc/wpa_supplicant/wpa_supplicant-wan-wifi.conf`, mode `0600`. Never copy the live populated file into Git.
-- [LAN DHCP/DNS](../config/dnsmasq/hearth-wifi-lan.conf), now advertising the Pi as gateway/DNS and forwarding DNS to resolved. This supersedes the earlier management-only DHCP template.
-- [IPv4 firewall/NAT](../config/nftables/hearth-wifi-router.nft), superseding the earlier management-only firewall.
+- [Current bridge DHCP/DNS](../config/dnsmasq/hearth-trusted-lan.conf), advertising the Pi as gateway/DNS and forwarding DNS to resolved. The [standalone wired template](../config/dnsmasq/hearth-wifi-lan.conf) remains for the earlier baseline.
+- [Current bridge IPv4 firewall/NAT](../config/nftables/hearth-trusted-router.nft). The [standalone wired template](../config/nftables/hearth-wifi-router.nft) remains for the earlier baseline.
 - [Forwarding settings](../config/sysctl/70-hearth-router.conf); IPv6 forwarding stays off.
 - [Three systemd units](../config/systemd/), [backend source](../portal/), and [HTML/CSS/JS](../portal/index.html).
 

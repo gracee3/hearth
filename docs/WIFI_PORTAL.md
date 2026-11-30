@@ -29,7 +29,7 @@ The new ASIX USB Ethernet adapter provides a separate trusted LAN as `lan-usb` a
 
 The management path is now laptop DHCP client → USB Ethernet LAN → Pi `10.42.0.1`; Hearth supplies the laptop's address. Onboard Wi-Fi can join this trusted LAN role later without making the Alfa responsible for management availability.
 
-For the combined wired/wireless LAN, plan a single LAN bridge containing `lan-usb` and the onboard AP. Move the LAN address, DHCP service and trusted firewall binding to the bridge during a protected handoff; do not put two unbridged interfaces on the same subnet. The Alfa remains outside that bridge as a routed WAN station.
+The combined wired/wireless LAN now uses `br-lan` containing `lan-usb` and the onboard **Hearth** AP. The LAN address, DHCP service and trusted firewall binding moved to this bridge during a protected handoff. The Alfa remains outside the bridge as a routed WAN station. See [the current LAN configuration](TRUSTED_LAN.md).
 
 ## First hardware milestone: Alfa
 
