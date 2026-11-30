@@ -1,0 +1,18 @@
+[Unit]
+Description=Hearth advisory IPv4 WAN health sample
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/hearth
+EnvironmentFile=/etc/hearth/wan-health.env
+ExecStart=/usr/bin/python3 -B -m wan.health --publish --target ${HEARTH_WAN_PROBE_IPV4}
+RuntimeDirectory=hearth-wan
+RuntimeDirectoryPreserve=yes
+UMask=0022
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+CapabilityBoundingSet=CAP_NET_RAW
+RestrictAddressFamilies=AF_INET AF_UNIX AF_NETLINK
+TimeoutStartSec=15
