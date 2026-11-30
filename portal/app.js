@@ -188,3 +188,33 @@ for (const [id, action] of [['portal-once','approve-once'],['portal-remember','a
 }
 refreshPortal();
 setInterval(refreshPortal, 3000);
+
+
+async function refreshNetwork() {
+  const summary = document.getElementById("network-summary");
+  try {
+    const data = await api("/api/network/status");
+    const age = Date.now() / 1000 - data.sampled_at;
+    if (!Number.isFinite(data.sampled_at) || age < -5 || age > 90) {
+      summary.textContent = "Telemetry unavailable or stale";
+      return;
+    }
+    const labels = {
+      "wan-sat": "Starlink", "wan-cell": "Cellular",
+      "wan-wifi": "Alfa Wi-Fi", "wan-phone": "Android tether",
+    };
+    const health = Object.entries(labels).map(([name, label]) =>
+      label + " " + (data.wans[name] || "unknown")
+    );
+    if (labels[data.active]) health.push("Active " + labels[data.active]);
+    if (Number.isFinite(data.temperature_celsius)) {
+      health.push(data.temperature_celsius.toFixed(1) + " °C");
+    }
+    summary.textContent = health.join(" · ");
+  } catch {
+    summary.textContent = "Telemetry unavailable";
+  }
+}
+
+refreshNetwork();
+setInterval(refreshNetwork, 15000);

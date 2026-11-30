@@ -15,6 +15,10 @@
       <article class="card"><p class="eyebrow">PRIVATE LAN</p><h2>Connected to Hearth</h2><p>Management address <strong>10.42.0.1</strong></p></article>
       <article class="card"><p class="eyebrow">ALFA WI-FI UPLINK</p><h2 id="state">Checking adapter…</h2><p id="connection">Waiting for status</p><p id="address"></p><button class="quiet" id="disconnect" type="button">Disconnect uplink</button></article>
     </section>
+    <section class="card" aria-labelledby="network-heading">
+      <h2 id="network-heading">WAN health</h2>
+      <p id="network-summary">Waiting for telemetry</p>
+    </section>
     <p id="message" class="message" role="status" aria-live="polite"></p>
     <section class="card networks"><div class="section-title"><div><p class="eyebrow">NEARBY NETWORKS</p><h2>Choose a Wi-Fi network</h2></div><button id="scan" type="button">Scan networks</button></div><p class="muted">Scans run only when requested. WPA2 Personal, WPA3 Personal, and open networks are supported.</p><ul id="networks" class="network-list"><li class="empty">Scan to see nearby networks.</li></ul></section>
     <section class="card"><p class="eyebrow">CONNECT</p><h2 id="form-title">Network details</h2><form id="connect-form">

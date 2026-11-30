@@ -5,6 +5,7 @@ import importlib.util
 import json
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 import threading
 import unittest
 from unittest.mock import patch
@@ -118,6 +119,23 @@ class HttpTests(unittest.TestCase):
     def test_login_required_and_host_rebinding_rejected(self):
         self.assertEqual(self.request("GET", "/api/status")[0], 401)
         self.assertEqual(self.request("GET", "/api/status", headers={**self.auth(), "Host": "evil.invalid"})[0], 403)
+
+    def test_network_summary_is_optional_and_requires_login(self):
+        with TemporaryDirectory() as directory:
+            snapshot = Path(directory) / "status.json"
+            with patch.object(server, "TELEMETRY", snapshot):
+                self.assertEqual(self.request("GET", "/api/network/status")[0], 401)
+                code, body, _ = self.request("GET", "/api/network/status", headers=self.auth())
+                self.assertEqual(code, 200)
+                self.assertIsNone(json.loads(body)["sampled_at"])
+                snapshot.write_text(json.dumps({
+                    "version": 1, "sampled_at": 100, "active": "wan-wifi",
+                    "wans": {"wan-wifi": {"state": "online", "private": "omitted"}},
+                }))
+                code, body, _ = self.request("GET", "/api/network/status", headers=self.auth())
+                self.assertEqual(code, 200)
+                self.assertEqual(json.loads(body)["wans"]["wan-wifi"], "online")
+                self.assertNotIn(b"private", body)
 
     def test_cross_origin_and_unmarked_posts_do_not_reach_helper(self):
         with patch.object(server, "helper") as helper:

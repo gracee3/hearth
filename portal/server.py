@@ -4,6 +4,7 @@ import base64
 import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import math
 from pathlib import Path
 import socket
 import ssl
@@ -11,6 +12,9 @@ import threading
 
 HELPER = "/run/hearth-wifi/control.sock"
 ASSETS = Path("/usr/local/share/hearth/portal")
+WAN_NAMES = ("wan-sat", "wan-cell", "wan-wifi", "wan-phone")
+WAN_STATES = ("absent", "unconfigured", "unknown", "online", "offline")
+TELEMETRY = Path("/run/hearth-telemetry/status.json")
 CONFIG = Path("/etc/hearth/portal")
 HOSTS = {"10.42.0.1:8443", "rpiiv.local:8443", "hearth.home.arpa:8443"}
 FILES = {"/": ("index.html", "text/html; charset=utf-8"),
@@ -28,6 +32,36 @@ def helper(data, path=HELPER):
         if not result.endswith(b"\n") or len(result) > 131072:
             raise ValueError("Invalid helper response")
         return json.loads(result)
+
+
+def finite_number(value):
+    return type(value) in (int, float) and math.isfinite(value)
+
+
+def network_summary():
+    try:
+        with TELEMETRY.open("rb") as stream:
+            payload = stream.read(65537)
+        if len(payload) > 65536:
+            raise ValueError("Oversized telemetry snapshot")
+        data = json.loads(payload)
+        if data.get("version") != 1:
+            raise ValueError("Unsupported telemetry version")
+        sampled_at = data["sampled_at"]
+        temperature = data.get("temperature_celsius")
+        active = data.get("active")
+        wans = {}
+        for name in WAN_NAMES:
+            state = data["wans"].get(name, {}).get("state")
+            wans[name] = state if state in WAN_STATES else "unknown"
+        return {
+            "sampled_at": sampled_at if finite_number(sampled_at) else None,
+            "active": active if active in WAN_NAMES else None,
+            "temperature_celsius": temperature if finite_number(temperature) else None,
+            "wans": wans,
+        }
+    except (OSError, ValueError, AttributeError, KeyError, TypeError, RecursionError, OverflowError):
+        return {"sampled_at": None, "wans": {}}
 
 
 def make_handler(password):
@@ -84,6 +118,8 @@ def make_handler(password):
                 self.respond(200, (ASSETS / filename).read_bytes(), content_type)
             elif self.path == "/api/portal/status":
                 self.operation({"action": "status"}, captive=True)
+            elif self.path == "/api/network/status":
+                self.respond(200, network_summary())
             elif self.path == "/api/status":
                 self.operation({"action": "status"})
             else:
