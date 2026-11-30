@@ -1,0 +1,24 @@
+#!/usr/sbin/nft -f
+# Complete appliance management ruleset; back up existing rules before applying.
+# Trusted USB LAN handoff is verified; onboard Ethernet is a DHCP client only.
+flush ruleset
+
+table inet hearth {
+    chain input {
+        type filter hook input priority filter; policy drop;
+        ct state invalid drop
+        iifname "lo" accept
+        ct state established,related accept
+        iifname "lan-usb" accept
+        iifname "eth0" udp sport 67 udp dport 68 accept
+        meta l4proto { icmp, ipv6-icmp } accept
+    }
+
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+    }
+
+    chain output {
+        type filter hook output priority filter; policy accept;
+    }
+}

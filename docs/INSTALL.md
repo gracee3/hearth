@@ -4,6 +4,8 @@ Supported provisioning host: Linux laptop, terminal only, Wi-Fi internet uplink 
 
 The existing Pi has already completed the headless cleanup and networkd migration described in [the verified baseline](BASELINE.md). Do not reflash it or rerun first-boot user setup. The [Wi-Fi portal plan](WIFI_PORTAL.md) defines the next Alfa and private-LAN milestones.
 
+For the existing Pi, use the [trusted USB Ethernet LAN](USB_LAN.md) at `10.42.0.1`. The laptop is now a DHCP client on that connection; do not activate the older shared provisioning profile on the trusted LAN.
+
 ## Prepare target (skip flashing for an existing compatible installation)
 
 Download the Raspberry Pi OS Lite (64-bit) .img.xz and matching SHA-256 checksum from the [official OS download page](https://www.raspberrypi.com/software/operating-systems/). Copy the actual image URL and checksum from that page.
@@ -86,7 +88,7 @@ Use the existing administrative username and hostname. These commands require an
 The future apply interface remains unimplemented:
 
 ```sh
-git clone https://github.com/gracee3/hearth.git
+git clone git@github.com:gracee3/hearth.git
 cd hearth
 ./install.sh --check admin@hearth.local
 ./install.sh --discover admin@hearth.local

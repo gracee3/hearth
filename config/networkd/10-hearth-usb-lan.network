@@ -1,0 +1,13 @@
+[Match]
+Name=lan-usb
+Driver=ax88179_178a
+
+[Link]
+RequiredForOnline=no
+
+[Network]
+Address=10.42.0.1/24
+ConfigureWithoutCarrier=yes
+DHCP=no
+IPv6AcceptRA=no
+LinkLocalAddressing=no

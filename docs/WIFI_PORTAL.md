@@ -1,6 +1,6 @@
 # Alfa Wi-Fi uplink and local administration
 
-Status: proposed design and implementation plan for the requested workflow, 2026-11-30. No portal or Alfa connection has been deployed. The Alfa did not appear in the latest USB/radio inventory, so its model, chipset and driver remain unverified.
+Status: proposed portal design, 2026-11-30. The Alfa now enumerates as USB `0e8d:7961` with the stock `mt7921u` driver, and the ASIX USB adapter supplies the [trusted Ethernet LAN](USB_LAN.md). The marketed Alfa model, upstream association and internet access remain unverified. No admin portal is deployed.
 
 ## User flow
 
@@ -25,9 +25,11 @@ The two radios have independent roles. Selecting or losing an upstream must not 
 
 ## Ethernet roles
 
-The Pi's single onboard Ethernet port cannot simultaneously be an isolated household LAN and the separate Starlink WAN described in the original topology. Keep its current laptop-provisioning role until the Wi-Fi LAN is verified. Later, assign it either to Starlink WAN or trusted Ethernet LAN; add a USB Ethernet adapter or a deliberately designed VLAN arrangement if both are needed at once.
+The new ASIX USB Ethernet adapter provides a separate trusted LAN as `lan-usb` at `10.42.0.1`. This resolves the single-port conflict: the onboard Ethernet port can later serve Starlink WAN while the USB adapter continues to serve trusted wired clients. The onboard port's earlier laptop-provisioning role is retired after the new LAN is verified.
 
-For now the management path remains laptop Ethernet → Pi DHCP client. This is different from the eventual Ethernet-LAN arrangement, where Hearth would supply the laptop's address.
+The management path is now laptop DHCP client → USB Ethernet LAN → Pi `10.42.0.1`; Hearth supplies the laptop's address. Onboard Wi-Fi can join this trusted LAN role later without making the Alfa responsible for management availability.
+
+For the combined wired/wireless LAN, plan a single LAN bridge containing `lan-usb` and the onboard AP. Move the LAN address, DHCP service and trusted firewall binding to the bridge during a protected handoff; do not put two unbridged interfaces on the same subnet. The Alfa remains outside that bridge as a routed WAN station.
 
 ## First hardware milestone: Alfa
 
@@ -89,8 +91,8 @@ Use manual scans and small, bounded, interface-specific connectivity checks. Avo
 
 ## Implementation order and acceptance
 
-1. Enumerate and verify the Alfa using the existing kernel/firmware.
-2. Bring up an isolated private AP on the onboard radio, DHCP/DNS and a firewall; verify laptop access while Ethernet provisioning remains available.
+1. Enumerate and verify the Alfa using the existing kernel/firmware. USB enumeration and stock-driver binding are now observed; scanning/association tests remain.
+2. Preserve the verified USB Ethernet LAN, then bring up the private AP on the onboard radio with DHCP/DNS and a firewall. Verify that both trusted paths remain available during WAN changes.
 3. Implement the local API/helper and static page, initially reachable through a protected development path. Test authentication, input validation and secret handling before direct LAN credential entry.
 4. Join an explicitly selected upstream through the Alfa. Verify association/DHCP/DNS, maintain management access, then test routing/NAT and provider captive login.
 5. Test failed passwords, missing/hidden networks, repeated requests, unplug/replug, lost upstream, captive redirects and reboot persistence. Confirm that none remove LAN access or expose the admin service to the WAN.

@@ -2,6 +2,8 @@
 
 Observed over SSH on 2026-11-30, including two successful reboots during the network migration and cleanup. This describes the existing Pi; it is not an automated installation recipe.
 
+This is the snapshot immediately after headless cleanup. The subsequent [trusted USB LAN configuration](USB_LAN.md) supersedes the management/service state below and records detection of both new USB adapters.
+
 ## Hardware and OS
 
 | Item | Observed state |
@@ -16,7 +18,7 @@ Observed over SSH on 2026-11-30, including two successful reboots during the net
 | Root filesystem | Approximately 6.0 GiB used, 22 GiB available |
 | Package cache retained | Approximately 1.1 GiB for possible offline reuse |
 | Onboard Wi-Fi | `wlan0`, `brcmfmac`; managed and AP modes advertised |
-| Alfa USB Wi-Fi | Not enumerated in the most recent USB or radio inventory; identification pending |
+| Alfa USB Wi-Fi | Absent during this baseline snapshot; subsequently detected as USB `0e8d:7961` with `mt7921u`, see [USB LAN follow-up](USB_LAN.md) |
 
 Memory is a snapshot, not a power or performance benchmark. AP capability advertisement does not establish a working hotspot.
 
@@ -63,4 +65,4 @@ After cleanup and reboot:
 - `systemctl is-system-running` returned `running`; no services reported failure.
 - `vcgencmd get_throttled` returned `0x0`.
 
-The next hardware milestone is identifying the Alfa adapter before assigning a WAN interface or selecting a driver. See [the Wi-Fi portal plan](WIFI_PORTAL.md).
+The subsequent USB LAN follow-up identified the Alfa USB device and driver. Upstream association, a stable WAN name and the admin portal remain next milestones. See [the Wi-Fi portal plan](WIFI_PORTAL.md).

@@ -1,0 +1,7 @@
+# Substitute this adapter's permanent MAC before installation; do not install raw.
+[Match]
+PermanentMACAddress=REPLACE_WITH_ADAPTER_PERMANENT_MAC
+Driver=ax88179_178a
+
+[Link]
+Name=lan-usb

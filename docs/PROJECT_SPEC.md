@@ -32,12 +32,13 @@ Raspberry Pi 4, Raspberry Pi OS Lite 64-bit (Debian-based), stock kernel and fir
 | WAN 3 | Alfa USB Wi-Fi adapter | Wi-Fi station | wan-wifi |
 | WAN 4 | Android phone | USB tethering | wan-phone |
 | LAN | Pi 4 onboard Wi-Fi | Access point | lan-wifi |
+| Wired LAN | ASIX AX88179 USB Ethernet adapter | USB Ethernet | lan-usb (configured) |
 
 All four WANs terminate independently at the Pi. The Pi provides routing, firewall, NAT, DNS, DHCP and traffic policy to a permanent private Wi-Fi network. Proposed SSID: Hearth; subnet: 10.42.0.0/24; local name: hearth.home.arpa. Use WPA2/WPA3 as supported. Credentials must not be committed.
 
-Interface names are proposed, not observed. Verify USB network drivers (including Android and MR6500), Alfa chipset support, AP capability, simultaneous USB operation and power budget. Use persistent hardware-based interface naming where practical. Account for tethering disconnects, Android user interaction and carrier restrictions. Starlink bypass mode is optional pending testing; do not assume power savings.
+WAN and onboard Wi-Fi interface names are proposed; `lan-usb` is configured and observed. Verify USB network drivers (including Android and MR6500), Alfa association, AP capability, simultaneous USB operation and power budget. Use persistent hardware-based interface naming where practical. Account for tethering disconnects, Android user interaction and carrier restrictions. Starlink bypass mode is optional pending testing; do not assume power savings.
 
-The first upstream integration is now the Alfa adapter. Keep the onboard radio dedicated to the private LAN so upstream scanning/reconnection does not take down management. The onboard Ethernet port currently supplies laptop provisioning access; assigning it to Starlink WAN later removes its ability to serve as a separate trusted Ethernet LAN without additional hardware or VLAN design.
+The first upstream integration is now the Alfa adapter, observed as USB `0e8d:7961` with the stock `mt7921u` driver. Keep the onboard radio dedicated to the private LAN so upstream scanning/reconnection does not take down management. The new ASIX USB Ethernet adapter supplies the trusted wired LAN at `10.42.0.1`, freeing the onboard Ethernet port for a later Starlink WAN role. See [the verified USB LAN configuration](USB_LAN.md).
 
 ## Networking requirements
 
