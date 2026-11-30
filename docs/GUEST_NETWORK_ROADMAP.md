@@ -2,7 +2,7 @@
 
 Decision: 2026-11-30. Approved design, not deployed capability. Continues captive portal milestones 1–4 in [CAPTIVE_PORTALS.md](CAPTIVE_PORTALS.md). Numbers below are the expanded implementation sequence, distinct from the older project-spec roadmap. Preserve the current trusted LAN, dashboard and isolated upstream captive worker.
 
-See the [wave 1 implementation and validation record](GUEST_NETWORK_WAVE_1.md).
+See the [wave 1 implementation and validation record](GUEST_NETWORK_WAVE_1.md) and the [WAN field tests and kids DNS pilot](WAN_FIELD_TESTS.md).
 
 ## Architecture and defaults
 

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "client_blocks": {
+    "10.42.0.50": [
+      "youtube.com",
+      "youtu.be",
+      "youtubekids.com",
+      "youtube-nocookie.com",
+      "youtubei.googleapis.com",
+      "youtube-ui.l.google.com",
+      "wide-youtube.l.google.com",
+      "googlevideo.com",
+      "ytimg.com",
+      "withyoutube.com"
+    ]
+  }
+}

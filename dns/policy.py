@@ -29,14 +29,22 @@ def client_address(value):
 def rules(policy):
     if not isinstance(policy, dict) or type(policy.get("version")) is not int or policy["version"] != 1:
         raise ValueError("Expected policy version 1")
-    if policy.keys() - {"version", "local_names", "exceptions", "blocked_domains"}:
+    if policy.keys() - {"version", "local_names", "exceptions", "blocked_domains", "client_blocks"}:
         raise ValueError("Unexpected policy field")
     local = policy.get("local_names", {})
     exceptions = policy.get("exceptions", {})
     blocked = policy.get("blocked_domains", [])
+    client_blocks = policy.get("client_blocks", {})
     if not isinstance(local, dict) or not isinstance(exceptions, dict) or not isinstance(blocked, list):
         raise ValueError("Expected local_names and exceptions objects and a blocked_domains list")
+    if not isinstance(client_blocks, dict):
+        raise ValueError("Expected client_blocks to map household IPs to domain lists")
     result = [f"||{hostname(domain)}^" for domain in blocked]
+    for address, domains in client_blocks.items():
+        client = client_address(address)
+        if client == "10.42.0.1" or not isinstance(domains, list):
+            raise ValueError("Expected a block list for a household client IP")
+        result.extend(f"||{hostname(domain)}^$client={client}" for domain in domains)
     result.append("|hearth.home.arpa|$dnsrewrite=10.42.0.1")
     seen = {"hearth.home.arpa"}
     for key, address in local.items():

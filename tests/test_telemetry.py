@@ -47,6 +47,15 @@ class PolicyTest(unittest.TestCase):
         self.assertIn("@@||track.example^$client=10.42.0.25,important", rendered)
         self.assertIn("|printer.home.arpa|$dnsrewrite=10.42.0.20", rendered)
 
+    def test_kids_blocks_are_scoped_to_the_pilot_address(self):
+        fixture = Path(__file__).resolve().parents[1] / "dns/kids.example.json"
+        rendered = policy.rules(json.loads(fixture.read_text()))
+        self.assertIn("||youtube.com^$client=10.42.0.50", rendered)
+        self.assertTrue(all(rule.endswith("$client=10.42.0.50")
+                            for rule in rendered if rule.startswith("||")))
+        for store in ("apple.com", "play.google.com", "googleapis.com"):
+            self.assertNotIn(f"||{store}^$client=10.42.0.50", rendered)
+
     def test_policy_rejects_foreign_clients_and_rule_injection(self):
         for settings in ({"exceptions": {"10.42.20.5": ["track.example"]}},
                          {"blocked_domains": ["track.example^$important"]},
