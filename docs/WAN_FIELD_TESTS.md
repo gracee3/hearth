@@ -57,3 +57,7 @@ All 83 offline tests passed. On the development host, pinned AdGuard Home accept
 ### Starlink provisioning result
 
 With the Mini absent, the Pi passed plan, apply, check, unchanged repeat apply, rollback, and reapply. networkd selected the dedicated `eth0` profile with no carrier. The Alfa remained the sole default route. Wired SSH, the dashboard, Wi-Fi controller, captive coordinator, and dnsmasq stayed available. The final configuration is installed. DHCP, Starlink forwarding and Wi-Fi-only client connectivity remain untested until the Mini is attached.
+
+### SPL DNS recovery
+
+A phone joined the trusted AP and obtained an IPv4 lease, but Android reported no internet. The Alfa's DHCP search suffix was installed as a route-only domain. With the Mini absent, systemd-resolved had no default DNS link for ordinary public lookups. The Alfa is now explicitly eligible for default DNS via `DNSDefaultRoute=yes`. The Starlink profile still has the more specific root route-only domain when it has a resolver, and the captive worker still uses its own lease resolver. After live activation, a trusted wired query to `10.42.0.1` resolved the Android probe hostname, and the Pi received HTTP 204 from that endpoint. Handset confirmation remains pending.
