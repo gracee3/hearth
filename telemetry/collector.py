@@ -6,9 +6,15 @@ import subprocess
 import tempfile
 import time
 
+if __package__:
+    from . import energy
+else:
+    import energy
+
 WANS = ("wan-sat", "wan-cell", "wan-wifi", "wan-phone")
 OUTPUT = Path("/run/hearth-telemetry")
 HEALTH = Path("/run/hearth-wan/status.json")
+STARLINK_PROFILE = Path("/etc/systemd/network/20-hearth-starlink.network")
 STATES = {"absent", "unconfigured", "unknown", "online", "offline"}
 SAMPLE_INTERVAL = 15
 
@@ -48,7 +54,9 @@ def command(*args):
         return ""
 
 
-def collect(sysfs=Path("/sys"), health=HEALTH, now=None):
+def collect(sysfs=Path("/sys"), health=HEALTH, now=None, *,
+            mode_path=energy.MODE_PATH, battery_path=energy.BATTERY_PATH,
+            starlink_profile=STARLINK_PROFILE):
     now = time.time() if now is None else now
     snapshot = read_health(health, now)
     result = {"version": 1, "sampled_at": now, "active": None, "wans": {},
@@ -57,12 +65,16 @@ def collect(sysfs=Path("/sys"), health=HEALTH, now=None):
     temperature = read_int(sysfs / "class/thermal/thermal_zone0/temp")
     if temperature is not None:
         result["temperature_celsius"] = number(temperature / 1000, -40, 150)
-    throttling = re.fullmatch(r"throttled=(0x[0-9a-fA-F]+)\s*",
-                             command("/usr/bin/vcgencmd", "get_throttled"))
-    if throttling:
-        result["throttled"] = bool(int(throttling.group(1), 16) & 4)
+    power = energy.collect(sysfs, now, command("/usr/bin/vcgencmd", "get_throttled"),
+                           mode_path, battery_path)
+    result["energy"] = power
+    result["throttled"] = power["throttled"]
     for interface in WANS:
         device = sysfs / "class/net" / interface
+        if interface == "wan-sat" and not device.exists() and starlink_profile.is_file():
+            eth0 = sysfs / "class/net" / "eth0"
+            if (eth0 / "device/driver").resolve().name == "bcmgenet":
+                device = eth0
         health_row = snapshot.get("wans", {}).get(interface)
         if not isinstance(health_row, dict):
             health_row = {}
@@ -86,7 +98,7 @@ def collect(sysfs=Path("/sys"), health=HEALTH, now=None):
             row["signal_dbm"] = number(int(signal.group(1)), -150, 0) if signal else None
         result["wans"][interface] = row
     active = snapshot.get("active")
-    if active in WANS and (sysfs / "class/net" / active).exists():
+    if active in WANS and result["wans"][active]["state"] != "absent":
         result["active"] = active
     return result
 
@@ -98,6 +110,23 @@ def prometheus(sample):
         value = sample[field]
         if value is not None:
             lines.append(f'hearth_system_{field} {int(value) if isinstance(value, bool) else value}')
+    power = sample.get("energy")
+    if power:
+        if power["mode"] in energy.MODES:
+            lines.append(f'hearth_energy_mode{{mode="{power["mode"]}"}} 1')
+        if power["advisory_mode"] in energy.MODES:
+            lines.append(f'hearth_energy_advisory_mode{{mode="{power["advisory_mode"]}"}} 1')
+        lines.append(f'hearth_energy_mode_config_valid {int(power["mode_config_valid"])}')
+        for field in ("undervoltage", "undervoltage_since_boot", "throttled_since_boot"):
+            if power[field] is not None:
+                lines.append(f'hearth_system_{field} {int(power[field])}')
+        battery = power["battery"]
+        if battery is not None:
+            lines.extend((
+                f'hearth_battery_sample_timestamp_seconds {battery["sampled_at"]}',
+                f'hearth_battery_soc_ratio {battery["soc_percent"] / 100}',
+                f'hearth_battery_charging {int(battery["charging"])}',
+            ))
     for interface, row in sample["wans"].items():
         labels = f'{{wan="{interface}"}}'
         lines.append(f'hearth_wan_state{{wan="{interface}",state="{row["state"]}"}} 1')

@@ -24,6 +24,7 @@ def systemctl(*args, check=True):
 
 def files(exporter):
     result = {BASE / "telemetry/collector.py": SOURCE / "collector.py",
+              BASE / "telemetry/energy.py": SOURCE / "energy.py",
               UNITS / "hearth-telemetry.service": SOURCE / "hearth-telemetry.service"}
     if exporter:
         unit = "hearth-node-exporter.service"
