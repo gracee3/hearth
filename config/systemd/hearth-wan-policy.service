@@ -1,0 +1,16 @@
+[Unit]
+Description=Hearth advisory WAN policy decision
+After=hearth-wan-health.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/hearth/wan-policy
+ExecStart=/usr/bin/python3 -B -m wan.policy --publish
+RuntimeDirectory=hearth-wan
+RuntimeDirectoryPreserve=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+TimeoutStartSec=10

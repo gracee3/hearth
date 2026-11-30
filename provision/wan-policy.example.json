@@ -1,0 +1,8 @@
+{
+  "mode": "auto",
+  "profile": "balanced",
+  "links": {
+    "wan-cell": {"enabled": false},
+    "wan-phone": {"enabled": false}
+  }
+}

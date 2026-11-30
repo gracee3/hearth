@@ -1,0 +1,10 @@
+[Unit]
+Description=Evaluate Hearth advisory WAN policy periodically
+
+[Timer]
+OnBootSec=20s
+OnUnitActiveSec=15s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
