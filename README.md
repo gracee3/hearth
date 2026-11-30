@@ -5,6 +5,7 @@ Portable, private household networking on a Raspberry Pi 4. Home is wherever you
 The current Pi has a headless networkd baseline, a shared trusted Ethernet/**Hearth** Wi-Fi LAN at `10.42.0.1`, and a local HTTPS dashboard for Alfa Wi-Fi scanning/connection. Open upstream Wi-Fi, one authorized temporary portal acceptance, and direct Pi internet access have been verified. IPv4 LAN-to-Alfa routing/NAT is configured; LAN-client internet forwarding and real WPA2/WPA3 authentication remain field checks. The dashboard now supports isolated captive-portal detection, reviewed WatchGuard acceptance, and network-specific remembered approvals. Offline fixtures and live HTTPS verification passed; live portal submission remains an operator-approved field test. The complete multi-WAN appliance remains under development.
 
 - [Project specification](docs/PROJECT_SPEC.md)
+- [Current engineering roadmap: multi-WAN, metrics, DNS, QoS and supervised guests](docs/GUEST_NETWORK_ROADMAP.md) — milestones 5–14 and parallel agent handoff
 - [Use, deploy and recover captive portal automation](docs/CAPTIVE_IMPLEMENTATION.md)
 - [Captive portal automation and reproducible browser provisioning](docs/CAPTIVE_PORTALS.md)
 - [Installed browser capability and rollback](docs/BROWSER_PROVISIONING.md) — provisioning only; portal automation pending
