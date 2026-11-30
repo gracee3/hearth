@@ -30,6 +30,7 @@ class HealthTests(unittest.TestCase):
         with patch.object(health, "lease", return_value=("unknown", details)), \
              patch.object(health, "ping", return_value=(None, 1)), \
              patch.object(health, "dns_ok", return_value=True), \
+             patch.object(health, "probe_route_ready", return_value=True), \
              patch.object(health, "https_check", return_value=True) as https, \
              patch.object(health, "association", return_value="00:00:00:00:00:01") as association:
             first = health.observe("wan-wifi", "1.1.1.1", {}, "probe.example")
@@ -49,6 +50,16 @@ class HealthTests(unittest.TestCase):
                              ("absent", None)]
         row = health.observe("wan-sat", "1.1.1.1", {})
         self.assertEqual(row, {"state": "unknown", "rtt_seconds": None, "packet_loss_ratio": None})
+
+    def test_probe_route_requires_the_bound_wan_gateway(self):
+        with patch.object(health.subprocess, "check_output") as command:
+            for route in (b'[{"dev":"eth0"}]',
+                          b'[{"dev":"wan-wifi","gateway":"192.0.2.1"}]',
+                          b'[{"dev":"eth0","gateway":"192.0.2.3"}]'):
+                command.return_value = route
+                self.assertFalse(health.probe_route_ready("eth0", "192.0.2.2", "192.0.2.1", "1.1.1.1"))
+            command.return_value = b'[{"dev":"eth0","gateway":"192.0.2.1"}]'
+            self.assertTrue(health.probe_route_ready("eth0", "192.0.2.2", "192.0.2.1", "1.1.1.1"))
 
     def test_https_binds_source_and_rejects_redirect_without_following(self):
         with patch.object(health.socket, "socket") as factory, \

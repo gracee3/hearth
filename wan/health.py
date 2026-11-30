@@ -46,6 +46,16 @@ def association(interface):
     return match[1] if match else None
 
 
+def probe_route_ready(interface, source, gateway, target):
+    try:
+        command = ["/usr/sbin/ip", "-j", "-4", "route", "get", target,
+                   "from", source, "oif", interface]
+        route, = json.loads(subprocess.check_output(command, timeout=2, stderr=subprocess.DEVNULL))
+        return route.get("dev") == interface and route.get("gateway") == gateway
+    except (OSError, subprocess.SubprocessError, ValueError, AttributeError, TypeError):
+        return False
+
+
 def https_check(interface, source, target, hostname):
     context = ssl.create_default_context()
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as raw:
@@ -145,6 +155,8 @@ def observe(interface, target, previous, https_host=None):
     state, details = lease(interface)
     result = {"state": state, "rtt_seconds": None, "packet_loss_ratio": None}
     if details is None:
+        return result
+    if https_host and not probe_route_ready(interface, details[1], details[2], target):
         return result
     bssid = association(interface)
     identity = hashlib.sha256(repr((details, bssid)).encode()).hexdigest()
