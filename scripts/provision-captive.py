@@ -5,6 +5,7 @@ import fcntl
 import hashlib
 import json
 import os
+import pwd
 from pathlib import Path
 import subprocess
 import sys
@@ -91,8 +92,27 @@ def release_intact(release):
         return False
 
 
+def proxy_account_ok():
+    try:
+        account = pwd.getpwnam('hearth-proxy')
+        return account.pw_uid != 0 and account.pw_dir == '/nonexistent' and account.pw_shell == '/usr/sbin/nologin'
+    except KeyError:
+        return False
+
+
+def ensure_proxy_account():
+    try:
+        pwd.getpwnam('hearth-proxy')
+    except KeyError:
+        run('useradd', '--system', '--user-group', '--no-create-home', '--home-dir', '/nonexistent', '--shell', '/usr/sbin/nologin', 'hearth-proxy')
+    if not proxy_account_ok():
+        raise RuntimeError('Existing hearth-proxy account is not the expected restricted service account')
+
+
 def check(payload):
     issues = []
+    if not proxy_account_ok():
+        issues.append('Restricted manual proxy account is missing or mismatched')
     ns = {'__name__': 'browser_provisioner'}
     browser = payload['browser']
     exec(compile(browser['source'], '<browser-provisioner>', 'exec'), ns)
@@ -114,6 +134,13 @@ def check(payload):
         issues.append('Private root-owned approval state is missing or unsafe')
     if not CONFIG.exists() or CONFIG.is_symlink() or CONFIG.stat().st_uid != 0 or CONFIG.stat().st_mode & 0o077:
         issues.append('Root-owned portal configuration is missing or unsafe')
+    try:
+        config = json.loads(CONFIG.read_text())
+        uids = config.get('manual_ssh_uids')
+        if not isinstance(uids, list) or not uids or not all(type(uid) is int and 0 <= uid < 2**32 for uid in uids):
+            issues.append('Manual SSH allowed user configuration is missing or invalid')
+    except (OSError, ValueError):
+        issues.append('Manual SSH configuration is unreadable')
     for operation in ('is-enabled', 'is-active'):
         result = subprocess.run(['systemctl', operation, '--quiet', 'hearth-captive.service'], capture_output=True)
         if result.returncode:
@@ -212,6 +239,7 @@ def main(payload):
             raise RuntimeError('Pinned browser provisioning must pass before portal deployment')
         if missing_native_tools():
             raise RuntimeError('Missing existing native dependencies: ' + ', '.join(missing_native_tools()))
+        ensure_proxy_account()
         safe_dir(STATE, 0o700)
         if STATE.stat().st_mode & 0o077:
             raise RuntimeError('Approval state must be mode 0700')
@@ -220,6 +248,10 @@ def main(payload):
             atomic(CONFIG, b'{"schema":1,"capport_urls":{}}\n', 0o600)
         elif CONFIG.is_symlink() or CONFIG.stat().st_uid != 0 or CONFIG.stat().st_mode & 0o077:
             raise RuntimeError('Unsafe portal configuration')
+        config = json.loads(CONFIG.read_text())
+        if 'manual_ssh_uids' not in config:
+            config['manual_ssh_uids'] = [int(os.environ.get('SUDO_UID', '0'))]
+            atomic(CONFIG, (json.dumps(config, indent=2) + '\n').encode(), 0o600)
         release = RELEASES / uuid.uuid4().hex
         release.mkdir(mode=0o755)
         for name, content in payload['files'].items():
@@ -231,6 +263,10 @@ def main(payload):
         validation = json.loads(run('/usr/bin/python3', '-B', str(release / 'broker.py'), '--offline-test'))
         if validation.get('offline_fixture') != 'passed':
             raise RuntimeError('Offline browser tests failed')
+        proxy_validation = json.loads(run('systemd-run', '--quiet', '--wait', '--pipe', '--collect', '--unit=hearth-proxy-fixture-' + uuid.uuid4().hex[:12], '--property=User=hearth-proxy', '--property=PrivateNetwork=yes', '--property=PrivateTmp=yes', '--property=NoNewPrivileges=yes', '--property=CapabilityBoundingSet=', '--property=ProtectSystem=strict', '--property=ProtectHome=yes', '--property=MemoryMax=128M', '--property=RuntimeMaxSec=30', '/usr/bin/python3', '-B', str(release / 'proxy_fixture.py')))
+        if not proxy_validation.get('proxy_fixture') == 'passed':
+            raise RuntimeError('Offline proxy tests failed')
+        validation['proxy_fixture'] = proxy_validation
         hashes = {name: hashlib.sha256(content.encode()).hexdigest() for name, content in payload['files'].items()}
         atomic(release / 'release-manifest.json', json.dumps(hashes, sort_keys=True).encode())
         current = pointer()

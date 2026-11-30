@@ -116,6 +116,8 @@ def make_handler(password):
             if self.path in FILES:
                 filename, content_type = FILES[self.path]
                 self.respond(200, (ASSETS / filename).read_bytes(), content_type)
+            elif self.path in ("/api/portal/manual", "/api/portal/approvals"):
+                self.operation({"action": "manual_status" if self.path.endswith("manual") else "approvals"}, captive=True)
             elif self.path == "/api/portal/status":
                 self.operation({"action": "status"}, captive=True)
             elif self.path == "/api/network/status":
@@ -157,7 +159,9 @@ def make_handler(password):
                 return
             actions = {"/api/wifi/scan": "scan", "/api/wifi/connect": "connect", "/api/wifi/disconnect": "disconnect"}
             portal_actions = {"/api/portal/approve-once": "approve_once", "/api/portal/approve-remember": "approve_remember",
-                              "/api/portal/retry": "retry", "/api/portal/cancel": "cancel"}
+                              "/api/portal/retry": "retry", "/api/portal/cancel": "cancel",
+                              "/api/portal/manual/start": "manual_start", "/api/portal/manual/stop": "manual_stop", "/api/portal/manual/verify": "manual_verify",
+                              "/api/portal/approvals/view": "approval_view", "/api/portal/approvals/disable": "approval_disable", "/api/portal/approvals/forget": "approval_forget"}
             if self.path in portal_actions:
                 data["action"] = portal_actions[self.path]
                 self.operation(data, captive=True)

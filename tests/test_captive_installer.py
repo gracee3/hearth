@@ -76,7 +76,7 @@ class DeploymentTests(unittest.TestCase):
         with patch.object(m.os,'geteuid',return_value=0),patch.object(m,'safe_dir'), \
              patch.object(m,'STATE',self.root/'state'),patch.object(m,'CONFIG',self.root/'config.json'), \
              patch.object(m,'check',return_value={'healthy':False,'issues':['missing']}), \
-             patch.object(m,'missing_native_tools',return_value=[]),patch.object(m,'snapshot') as snapshot,patch.object(m,'run',side_effect=['',json.dumps({'offline_fixture':'failed'})]):
+             patch.object(m,'ensure_proxy_account'),patch.object(m,'missing_native_tools',return_value=[]),patch.object(m,'snapshot') as snapshot,patch.object(m,'run',side_effect=['',json.dumps({'offline_fixture':'failed'})]):
             with self.assertRaisesRegex(RuntimeError,'Offline browser'):
                 m.main({'mode':'apply','files':assets})
             snapshot.assert_not_called()

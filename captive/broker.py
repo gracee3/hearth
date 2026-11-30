@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import pwd
+import re
 import select
 import socket
 import socketserver
@@ -16,6 +17,8 @@ import time
 import uuid
 
 import isolation
+from manual import Sessions
+from manual_isolation import network as manual_network
 from model import approval_matches, digest, network_key
 
 STATE = Path('/var/lib/hearth/captive')
@@ -43,9 +46,47 @@ class Store:
         try:
             if path.is_symlink() or path.stat().st_size > 131072:
                 return None
-            return json.loads(path.read_text())
+            record = json.loads(path.read_text())
+            return record if isinstance(record, dict) and record.get('schema') == 1 and record.get('network_key') == network_key(context) else None
         except (OSError, ValueError):
             return None
+
+    def path(self, identifier):
+        if not isinstance(identifier, str) or not re.fullmatch(r'[a-f0-9]{64}', identifier):
+            raise ValueError('Invalid approval identifier')
+        return self.directory / (identifier + '.json')
+
+    def view(self, identifier):
+        path = self.path(identifier)
+        try:
+            info = path.stat()
+        except FileNotFoundError:
+            raise ValueError('Saved approval no longer exists') from None
+        if path.is_symlink() or info.st_size > 131072:
+            raise ValueError('Invalid saved approval')
+        record = json.loads(path.read_text())
+        if not isinstance(record, dict) or record.get('schema') != 1 or record.get('network_key') != identifier:
+            raise ValueError('Invalid saved approval')
+        return record
+
+    def list(self):
+        records = []
+        for path in sorted(self.directory.glob('*.json'))[:100]:
+            try:
+                record = self.view(path.stem)
+                records.append({key: record.get(key) for key in ('network_key', 'ssid_hex', 'portal_origin', 'approved_utc', 'auto_authenticate', 'template')})
+            except (OSError, ValueError, TypeError):
+                continue
+        return records
+
+    def disable(self, identifier):
+        record = self.view(identifier)
+        record['auto_authenticate'] = False
+        atomic_json(self.path(identifier), record)
+
+    def forget(self, identifier):
+        self.view(identifier)
+        self.path(identifier).unlink()
 
     def remember(self, context, plan):
         record = {'schema': 1, 'network_key': network_key(context), 'ssid_hex': context['ssid_hex'],
@@ -168,8 +209,9 @@ def run_worker(context, approval, cancelled, offline=False):
 
 
 class Manager:
-    def __init__(self, store=None, context_provider=isolation.context, runner=run_worker):
+    def __init__(self, store=None, context_provider=isolation.context, runner=run_worker, manual=None):
         self.store = store or Store()
+        self.manual = manual or Sessions(context_provider)
         self.context_provider, self.runner = context_provider, runner
         self.lock = threading.RLock()
         self.current = None
@@ -223,6 +265,29 @@ class Manager:
         with self.lock:
             if action == 'status':
                 return self.status()
+            if action == 'manual_status':
+                return self.manual.status()
+            if action == 'manual_start':
+                return self.manual.start(data.get('seconds', 900))
+            if action == 'manual_stop':
+                return self.manual.stop()
+            if action == 'manual_verify':
+                return self.manual.verify()
+            if action == 'approvals':
+                return {'approvals': self.store.list()}
+            if action == 'approval_view':
+                return self.store.view(data.get('profile_id'))
+            if action in ('approval_disable', 'approval_forget'):
+                identifier = data.get('profile_id')
+                if action == 'approval_disable': self.store.disable(identifier)
+                else: self.store.forget(identifier)
+                if self.current and network_key(self.current) == identifier:
+                    self.cancelled.set()
+                    self.suppressed = True
+                    self.view['remembered'] = False
+                    self.view.pop('review_id', None)
+                    if self.view.get('busy'): self.view['state'] = 'cancelled'
+                return {'approvals': self.store.list()}
             if action == 'cancel':
                 self.suppressed = True
                 self.cancelled.set()
@@ -285,7 +350,7 @@ def serve():
                 if len(line) > 4096 or not line.endswith(b'\n'):
                     raise ValueError('Invalid request')
                 data = json.loads(line)
-                if not isinstance(data, dict) or set(data) - {'action', 'review_id', 'fingerprint'}:
+                if not isinstance(data, dict) or set(data) - {'action', 'review_id', 'fingerprint', 'seconds', 'profile_id'}:
                     raise ValueError('Unsupported request fields')
                 result = {'ok': True, 'data': manager.operation(data.get('action'), data)}
             except ValueError as error:
@@ -316,6 +381,9 @@ if __name__ == '__main__':
         print(json.dumps(result))
         raise SystemExit(0 if result.get('offline_fixture') == 'passed' else 1)
     if '--cleanup' in __import__('sys').argv:
-        isolation.cleanup()
+        try:
+            manual_network.cleanup()
+        finally:
+            isolation.cleanup()
     else:
         serve()

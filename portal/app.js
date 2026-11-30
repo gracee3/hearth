@@ -218,3 +218,74 @@ async function refreshNetwork() {
 
 refreshNetwork();
 setInterval(refreshNetwork, 15000);
+let manualRefreshing = false;
+let manualPosting = false;
+async function refreshManual() {
+  if (manualRefreshing) return;
+  manualRefreshing = true;
+  try {
+    const view = await api('/api/portal/manual');
+    byId('proxy-status').textContent = view.reason || view.state;
+    byId('proxy-expiry').textContent = view.active ? `Expires ${new Date(view.expires_at).toLocaleTimeString()} · ${view.remaining_seconds} seconds remaining` : '';
+    byId('proxy-instructions').hidden = !view.active;
+    byId('proxy-command').textContent = view.ssh_forward || '';
+    byId('proxy-start').disabled = manualPosting || ['starting','active','stopping'].includes(view.state);
+    byId('proxy-stop').disabled = manualPosting || !['starting','active'].includes(view.state);
+    byId('proxy-verify').disabled = manualPosting || !view.active || view.verifying;
+    byId('proxy-connectivity').textContent = view.verifying ? 'Verifying HTTPS through the manual namespace…' : view.connectivity ? (view.connectivity.verified ? 'Two independent HTTPS checks passed through this manual session.' : 'HTTPS connectivity is not verified.') : 'No verification has run for this manual session.';
+  } catch (error) { byId('proxy-status').textContent = error.message; }
+  finally { manualRefreshing = false; }
+}
+for (const [id, action] of [['proxy-start','start'],['proxy-stop','stop'],['proxy-verify','verify']]) {
+  byId(id).addEventListener('click', async () => {
+    if (manualPosting) return;
+    manualPosting = true;
+    try {
+      await api('/api/portal/manual/' + action, action === 'start' ? {seconds:Number(byId('proxy-duration').value)} : {});
+      byId('proxy-message').textContent = 'Request accepted.';
+    } catch (error) { byId('proxy-message').textContent = error.message; }
+    finally { manualPosting = false; await refreshManual(); }
+  });
+}
+async function refreshApprovals() {
+  try {
+    const {approvals} = await api('/api/portal/approvals');
+    byId('approvals-list').replaceChildren();
+    if (!approvals.length) {
+      const empty = document.createElement('li'); empty.textContent = 'No remembered approvals.'; byId('approvals-list').append(empty);
+    }
+    for (const approval of approvals) {
+      const row = document.createElement('li');
+      const name = document.createElement('p');
+      const bytes = Uint8Array.from((approval.ssid_hex || '').match(/.{2}/g) || [], x => parseInt(x,16));
+      name.textContent = `${new TextDecoder().decode(bytes)} · ${approval.portal_origin} · ${approval.auto_authenticate ? 'enabled' : 'disabled'}`;
+      row.append(name);
+      for (const [label, action] of [['View','view'],['Disable','disable'],['Forget','forget']]) {
+        const button = document.createElement('button'); button.className = 'quiet'; button.type = 'button'; button.textContent = label;
+        button.disabled = action === 'disable' && !approval.auto_authenticate;
+        button.addEventListener('click', async () => {
+          button.disabled = true;
+          try {
+            const result = await api('/api/portal/approvals/'+action,{profile_id:approval.network_key});
+            if (action === 'view') {
+              byId('approval-details').hidden = false;
+              byId('approval-title').textContent = result.portal_origin;
+              byId('approval-terms').textContent = result.terms;
+              byId('approval-actions').textContent = `Approved ${result.approved_utc} · ${result.auto_authenticate ? 'automatic matching acceptance enabled' : 'disabled'}`;
+            } else {
+              byId('approval-details').hidden = true;
+              byId('approvals-message').textContent = action === 'forget' ? 'Approval and authentication profile forgotten.' : 'Remembered automatic acceptance disabled.';
+              await refreshApprovals(); await refreshPortal();
+            }
+          } catch (error) { byId('approvals-message').textContent = error.message; }
+          finally { button.disabled = false; }
+        });
+        row.append(button);
+      }
+      byId('approvals-list').append(row);
+    }
+  } catch (error) { byId('approvals-message').textContent = error.message; }
+}
+byId('approvals-refresh').addEventListener('click',refreshApprovals);
+refreshManual(); refreshApprovals();
+setInterval(refreshManual,2000);

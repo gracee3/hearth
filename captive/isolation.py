@@ -12,6 +12,12 @@ TABLE = '10423'
 PREF = '10423'
 RUNTIME = Path('/run/hearth-captive')
 MARKER = RUNTIME / 'namespace-owned'
+NFT_TABLE = 'hearth_captive'
+TAG = 'hearth-captive-owned'
+JOB_UNIT = 'hearth-captive-job.service'
+VERIFY_UNIT = None
+LINK_SUBNET = '169.254.231.0/30'
+HOST_ADDRESS = '169.254.231.1'
 
 
 def command(*args, input=None, tolerate=False):
@@ -59,12 +65,12 @@ def context():
 def nft_rules(ctx):
     subnet = ipaddress.ip_network(ctx['subnet'])
     gateway = ipaddress.ip_address(ctx['gateway'])
-    if gateway not in subnet or subnet.overlaps(ipaddress.ip_network('10.42.0.0/24')) or subnet.overlaps(ipaddress.ip_network('169.254.231.0/30')):
+    if gateway not in subnet or subnet.overlaps(ipaddress.ip_network('10.42.0.0/24')) or subnet.overlaps(ipaddress.ip_network(LINK_SUBNET)):
         raise ValueError('WAN addressing overlaps management/isolation network')
     dns = ', '.join(str(ipaddress.IPv4Address(a)) for a in ctx['dns'])
     # The early guard can DROP even when another base chain accepts. Existing
     # router chain needs explicit narrow allows because its default is DROP.
-    return f'''table inet hearth_captive {{
+    return f'''table inet {NFT_TABLE} {{
  chain input {{ type filter hook input priority -20; policy accept;
   iifname "{HOST}" drop
  }}
@@ -88,13 +94,13 @@ def nft_rules(ctx):
   ip saddr {SOURCE} oifname "wan-wifi" masquerade
  }}
 }}
-add rule inet hearth forward iifname "{HOST}" oifname "wan-wifi" ip saddr {SOURCE} accept comment "hearth-captive-owned"
-add rule inet hearth forward iifname "wan-wifi" oifname "{HOST}" ip daddr {SOURCE} ct state established,related accept comment "hearth-captive-owned"
+add rule inet hearth forward iifname "{HOST}" oifname "wan-wifi" ip saddr {SOURCE} accept comment "{TAG}"
+add rule inet hearth forward iifname "wan-wifi" oifname "{HOST}" ip daddr {SOURCE} ct state established,related accept comment "{TAG}"
 '''
 
 
 def signature():
-    rules = json.loads(command('/usr/sbin/nft', '-j', 'list', 'table', 'inet', 'hearth_captive'))
+    rules = json.loads(command('/usr/sbin/nft', '-j', 'list', 'table', 'inet', NFT_TABLE))
     stable = [entry for entry in rules.get('nftables', []) if 'metainfo' not in entry]
     if not stable:
         raise RuntimeError('Isolation firewall is missing')
@@ -106,18 +112,20 @@ def cleanup():
     if not owned and (Path('/sys/class/net/' + HOST).exists() or Path('/run/netns/' + NS).exists()
                       or command('/usr/sbin/ip', '-4', 'route', 'show', 'table', TABLE, tolerate=True).strip()):
         raise RuntimeError('Reserved isolation resources exist without an ownership marker; refusing to remove them')
-    command('/usr/bin/systemctl', 'stop', 'hearth-captive-job.service', tolerate=True)
+    command('/usr/bin/systemctl', 'stop', JOB_UNIT, tolerate=True)
+    if VERIFY_UNIT:
+        command('/usr/bin/systemctl', 'stop', VERIFY_UNIT, tolerate=True)
     command('/usr/sbin/ip', 'link', 'del', HOST, tolerate=True)
     # Remove only exact names/handles reserved by this feature. No global flush.
     listing = command('/usr/sbin/nft', '-j', '-a', 'list', 'chain', 'inet', 'hearth', 'forward', tolerate=True)
     try:
         for entry in json.loads(listing).get('nftables', []):
             rule = entry.get('rule', {})
-            if rule.get('comment') == 'hearth-captive-owned':
+            if rule.get('comment') == TAG:
                 command('/usr/sbin/nft', 'delete', 'rule', 'inet', 'hearth', 'forward', 'handle', str(int(rule['handle'])), tolerate=True)
     except (ValueError, KeyError):
         pass
-    command('/usr/sbin/nft', 'delete', 'table', 'inet', 'hearth_captive', tolerate=True)
+    command('/usr/sbin/nft', 'delete', 'table', 'inet', NFT_TABLE, tolerate=True)
     command('/usr/sbin/ip', '-4', 'rule', 'del', 'pref', PREF, 'from', SOURCE + '/32', 'table', TABLE, tolerate=True)
     command('/usr/sbin/ip', '-4', 'route', 'flush', 'table', TABLE, tolerate=True)
     command('/usr/sbin/ip', 'link', 'del', HOST, tolerate=True)
@@ -142,15 +150,17 @@ def setup(ctx):
         command('/usr/sbin/nft', '-f', '-', input=rules)
         command('/usr/sbin/ip', 'netns', 'add', NS)
         command('/usr/sbin/ip', 'link', 'add', HOST, 'type', 'veth', 'peer', 'name', 'uplink', 'netns', NS)
-        command('/usr/sbin/ip', 'addr', 'add', '169.254.231.1/30', 'dev', HOST)
+        command('/usr/sbin/ip', 'addr', 'add', HOST_ADDRESS + '/30', 'dev', HOST)
         command('/usr/sbin/ip', 'link', 'set', HOST, 'up')
         command('/usr/sbin/ip', '-n', NS, 'addr', 'add', SOURCE + '/30', 'dev', 'uplink')
         command('/usr/sbin/ip', '-n', NS, 'link', 'set', 'uplink', 'up')
         command('/usr/sbin/ip', '-n', NS, 'link', 'set', 'lo', 'up')
-        command('/usr/sbin/ip', '-n', NS, 'route', 'add', 'default', 'via', '169.254.231.1')
+        command('/usr/sbin/ip', '-n', NS, 'route', 'add', 'default', 'via', HOST_ADDRESS)
         RUNTIME.mkdir(mode=0o755, parents=True, exist_ok=True)
         (RUNTIME / 'resolv.conf').write_text(''.join('nameserver ' + a + '\n' for a in ctx['dns']) + 'options timeout:2 attempts:1\n')
         (RUNTIME / 'resolv.conf').chmod(0o644)
+        (RUNTIME / 'nsswitch.conf').write_text('passwd: files\ngroup: files\nhosts: files dns\nnetworks: files\n')
+        (RUNTIME / 'nsswitch.conf').chmod(0o644)
         route = json.loads(command('/usr/sbin/ip', '-j', '-4', 'route', 'get', '1.1.1.1', 'from', SOURCE, 'iif', HOST))
         if not route or route[0].get('dev') != 'wan-wifi' or str(route[0].get('table')) != TABLE:
             raise RuntimeError('WAN policy routing could not be verified')

@@ -170,6 +170,19 @@ class HttpTests(unittest.TestCase):
             self.assertEqual(self.request('POST','/api/portal/approve-remember','{}',headers)[0],403)
             helper.assert_not_called()
 
+    def test_manual_and_saved_approval_endpoints_keep_csrf_and_dispatch(self):
+        headers={**self.auth(),'Content-Type':'application/json','Origin':'https://10.42.0.1:8443','X-Hearth-Request':'1'}
+        with patch.object(server,'helper',return_value={'ok':True,'data':{}}) as helper:
+            for path,action in [('manual/start','manual_start'),('manual/stop','manual_stop'),('manual/verify','manual_verify'),('approvals/view','approval_view'),('approvals/disable','approval_disable'),('approvals/forget','approval_forget')]:
+                self.assertEqual(self.request('POST','/api/portal/'+path,'{}',headers)[0],200)
+                self.assertEqual(helper.call_args.args[0]['action'],action)
+                helper.reset_mock()
+                self.assertEqual(self.request('POST','/api/portal/'+path,'{}',self.auth())[0],403)
+                helper.assert_not_called()
+            for path,action in [('manual','manual_status'),('approvals','approvals')]:
+                self.assertEqual(self.request('GET','/api/portal/'+path,headers=self.auth())[0],200)
+                self.assertEqual(helper.call_args.args[0]['action'],action)
+
     def test_body_limit_and_unknown_paths(self):
         headers = {**self.auth(), "Content-Type": "application/json", "Origin": "https://10.42.0.1:8443", "X-Hearth-Request": "1"}
         self.assertEqual(self.request("POST", "/api/wifi/connect", "x" * 4097, headers)[0], 400)

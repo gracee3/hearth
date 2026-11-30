@@ -75,6 +75,18 @@ ssh hearthadmin@"$PI" 'sudo -v; ip -4 route; getent hosts deb.debian.org'
 
 The installer will configure the hostname hearth. Verify key authentication before disabling password authentication. Keep the provisioning connection active until private LAN management is verified. After handoff, remove the temporary laptop profile with `sudo nmcli connection delete hearth-provision`.
 
+## Verified access from the current provisioning laptop
+
+On 2026-11-30, the existing Pi accepted the key below for **emmy**, not the generic `admin`/`hearthadmin` example usernames elsewhere in this guide. The numeric trusted-LAN address uses the existing hostname's known-host key:
+
+```sh
+ssh -i /home/emmy/.ssh/id_ed25519_hearth \
+  -o IdentitiesOnly=yes -o HostKeyAlias=rpiiv.local \
+  -o StrictHostKeyChecking=yes emmy@10.42.0.1
+```
+
+Two concurrent independent SSH connections with passwordless sudo were verified. Agents on the same laptop/filesystem may use the same identity; concurrent SSH does not require extra keys or changes to sshd. Keep Pi apply/rollback operations serialized with `/opt/hearth/.captive-deploy.lock`, and coordinate the deployment window. Read-only inventories may run concurrently. Agents in another environment need their own authorized access; do not copy private key contents into the repository or messages.
+
 ## Read-only base provisioning and optional browser apply
 
 Read-only checks and discovery are implemented. Supply an identity explicitly when its filename is not one OpenSSH selects by default:
@@ -101,7 +113,7 @@ The workstation entry point transfers read-only Bash checks for base modes. Opti
 
 ## Optional captive portal engine
 
-With the existing LAN/dashboard and healthy pinned browser environment, `--captive --plan`, `--captive --apply`, `--captive --check` and `--captive --rollback` deploy the isolated detection/approval engine independently of base routing apply. Apply runs offline browser/dashboard fixtures before enabling the coordinator. See [deployment and recovery instructions](CAPTIVE_IMPLEMENTATION.md). No new downloads or dependencies are needed on the verified Pi.
+With the existing LAN/dashboard and healthy pinned browser environment, `--captive --plan`, `--captive --apply`, `--captive --check` and `--captive --rollback` deploy the isolated detection/approval engine independently of base routing apply. Apply runs offline browser/dashboard fixtures before enabling the coordinator. See [deployment and recovery instructions](CAPTIVE_IMPLEMENTATION.md). No new downloads or package dependencies are needed on the verified Pi. The same installer now includes the [manual SOCKS5 proxy](MANUAL_PROXY.md), a restricted `hearth-proxy` account, allowed SSH UIDs, transient unit configuration and offline proxy/UI fixtures.
 
 ## Stages
 

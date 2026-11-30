@@ -10,7 +10,7 @@ The dashboard is installed on the existing Pi at **https://10.42.0.1:8443/** ove
 4. Click **Scan networks**, choose an SSID, confirm the security mode, enter its password, and connect. Hidden SSIDs can be entered manually.
 5. Wait for Wi-Fi association and an IPv4 address, then check **Provider portal** for independent HTTPS connectivity verification or terms requiring review.
 
-For a recognized simple acceptance portal, review the origin, terms and proposed actions, then choose **Approve Once** or **Approve & Remember**. This uses the Pi’s isolated Alfa path regardless of other laptop connections. Unknown portals and account/CAPTCHA/payment flows require manual assistance; SOCKS fallback is deferred. The dashboard never embeds provider HTML or collects provider account credentials.
+For a recognized simple acceptance portal, review the origin, terms and proposed actions, then choose **Approve Once** or **Approve & Remember**. This uses the Pi’s isolated Alfa path regardless of other laptop connections. Unknown portals and account/CAPTCHA/payment flows require manual assistance; The [temporary manual proxy](MANUAL_PROXY.md) provides operator-driven fallback. The dashboard never embeds provider HTML or collects provider account credentials.
 
 The laptop profile now accepts the Pi's DHCP gateway/DNS at route metric 700 and DNS priority 200. The current Wi-Fi internet route at metric 600 remains preferred while connected; when that Wi-Fi connection is removed, the wired Hearth route is available. The Pi itself still needs an Alfa upstream connection before it can supply internet.
 
@@ -54,6 +54,10 @@ Actual endpoints are synchronous/bounded, rather than the future operation-ID AP
 | `POST /api/portal/approve-once` | One attempt bound to review ID and fingerprint |
 | `POST /api/portal/approve-remember` | Save a network-specific matching profile and approve one attempt |
 | `POST /api/portal/retry` / `cancel` | Restart detection or suppress/cancel current-network jobs |
+| `GET /api/portal/manual` | Manual session status, expiry, SSH instructions and verification |
+| `POST /api/portal/manual/start` / `stop` / `verify` | Explicit timed proxy session, teardown or independent HTTPS check |
+| `GET /api/portal/approvals` | Bounded saved-approval metadata list |
+| `POST /api/portal/approvals/view` / `disable` / `forget` | View terms, revoke automatic matching acceptance or remove the profile |
 
 No API accepts an arbitrary interface, command, filesystem path or URL to fetch. The optional captive coordinator performs small bounded WAN-specific probes and periodic HTTPS verification. Dashboard status polls themselves are local; no speed tests or package downloads occur.
 
@@ -85,4 +89,8 @@ Successful authentication to a real WPA2/WPA3 AP, LAN-client internet forwarding
 
 ## Captive portal review
 
-The Provider portal card now detects and verifies the Alfa uplink independently, displays plain-text terms/actions, and offers Approve Once, Approve & Remember, Retry and Cancel. Simple recognized WatchGuard acceptance is supported, with renewed review for changed terms, origin or requirements. See [the operating and implementation guide](CAPTIVE_IMPLEMENTATION.md). Use `install.sh --captive` for idempotent feature upgrades; the targeted baseline installer above remains for the earlier radio/LAN bootstrap. SOCKS fallback remains deferred.
+The Provider portal card now detects and verifies the Alfa uplink independently, displays plain-text terms/actions, and offers Approve Once, Approve & Remember, Retry and Cancel. Simple recognized WatchGuard acceptance is supported, with renewed review for changed terms, origin or requirements. See [the operating and implementation guide](CAPTIVE_IMPLEMENTATION.md). Use `install.sh --captive` for idempotent feature upgrades; the targeted baseline installer above remains for the earlier radio/LAN bootstrap. The manual proxy and remembered-approval controls are now available; see [their guide](MANUAL_PROXY.md).
+
+## Manual authentication and saved approvals
+
+The manual session card starts a 5/15/30-minute Alfa SOCKS5 web proxy through an authenticated SSH Unix-socket forward, shows expiry, and offers Stop and Verify connectivity. Manual sessions are independent of automatic jobs. Saved consent has View, Disable and Forget controls; revocation cancels matching in-flight automatic permission without ending the provider or manual session. See [operation and account access setup](MANUAL_PROXY.md).

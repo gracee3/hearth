@@ -1,6 +1,6 @@
 # Verified system maintenance
 
-Optional browser provisioning was subsequently completed on 2026-11-30 without additional APT packages. See [the provisioning record](BROWSER_PROVISIONING.md) for pinned artifacts, sandbox validation, storage usage and rollback. The subsequent [captive engine implementation](CAPTIVE_IMPLEMENTATION.md) adds isolated detection, dashboard review and matching remembered acceptance without further packages. Live provider submission remains pending explicit operator approval.
+Optional browser provisioning was subsequently completed on 2026-11-30 without additional APT packages. See [the provisioning record](BROWSER_PROVISIONING.md) for pinned artifacts, sandbox validation, storage usage and rollback. The subsequent [captive engine implementation](CAPTIVE_IMPLEMENTATION.md) adds isolated detection, dashboard review and matching remembered acceptance without further packages. The [manual proxy milestone](MANUAL_PROXY.md) subsequently added SSH-only, expiring Alfa sessions and saved-approval controls without package downloads. The existing library authorization was preserved. Live provider submission remains pending a naturally captive session and explicit operator approval.
 
 ## 2026-11-30: system updates and temporary upstream access
 

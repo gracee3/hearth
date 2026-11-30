@@ -215,6 +215,9 @@ def browse(url, context, expected=None, fixture=None, permit_token=None):
 def dashboard_self_test(plan):
     from playwright.sync_api import sync_playwright
     calls = []
+    manual_view = {'state':'stopped','active':False,'verifying':False}
+    saved = {'network_key':'a'*64,'ssid_hex':'53504c','portal_origin':'http://portal.example.test','auto_authenticate':True,'approved_utc':'2026-01-01T00:00:00Z','terms':'Synthetic remembered terms'}
+    approvals = [saved]
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, chromium_sandbox=True)
         try:
@@ -226,6 +229,23 @@ def dashboard_self_test(plan):
                     return route.fulfill(json=data)
                 if path == '/api/portal/status':
                     return route.fulfill(json={'state': 'awaiting_approval', 'plan': {**plan, 'terms': '<img src=x onerror=alert(1)> Synthetic terms'}, 'review_id': 'fixture-review', 'busy': False})
+                if path == '/api/portal/manual':
+                    return route.fulfill(json=manual_view)
+                if path == '/api/portal/approvals':
+                    return route.fulfill(json={'approvals':approvals})
+                if path.startswith('/api/portal/manual/'):
+                    calls.append((path,route.request.post_data_json))
+                    if path.endswith('/start'):
+                        manual_view.update(state='active',active=True,remaining_seconds=300,expires_at='2099-01-01T00:00:00Z',ssh_forward='ssh synthetic fixture command')
+                    elif path.endswith('/verify'):manual_view['connectivity']={'verified':True}
+                    else:manual_view.update(state='stopped',active=False)
+                    return route.fulfill(json=manual_view)
+                if path.startswith('/api/portal/approvals/'):
+                    calls.append((path,route.request.post_data_json))
+                    if path.endswith('/view'):return route.fulfill(json=saved)
+                    if path.endswith('/disable'):saved['auto_authenticate']=False
+                    if path.endswith('/forget'):approvals.clear()
+                    return route.fulfill(json={'approvals':approvals})
                 if path.startswith('/api/portal/'):
                     calls.append((path, route.request.post_data_json))
                     return route.fulfill(json={'accepted': True})
@@ -245,6 +265,18 @@ def dashboard_self_test(plan):
                 if endpoint.startswith('approve'):
                     assert calls[-1][1] == {'review_id': 'fixture-review', 'fingerprint': plan['fingerprint']}
                 page.locator('#portal-message').evaluate("e => e.textContent = ''")
+            for button, endpoint in [('proxy-start','start'),('proxy-verify','verify'),('proxy-stop','stop')]:
+                page.locator('#'+button).click()
+                page.wait_for_function("document.getElementById('proxy-message').textContent.length > 0")
+                assert calls[-1][0] == '/api/portal/manual/'+endpoint
+                page.locator('#proxy-message').evaluate("e=>e.textContent=''")
+            page.locator('#approvals-list').get_by_role('button',name='View',exact=True).click()
+            page.locator('#approval-terms').wait_for()
+            assert page.locator('#approval-terms').inner_text()=='Synthetic remembered terms'
+            page.locator('#approvals-list').get_by_role('button',name='Disable',exact=True).click()
+            page.wait_for_function("document.getElementById('approvals-message').textContent.includes('disabled')")
+            page.locator('#approvals-list').get_by_role('button',name='Forget',exact=True).click()
+            page.wait_for_function("document.getElementById('approvals-list').textContent.includes('No remembered')")
             assert page.locator('#portal-terms img').count() == 0
             assert '<img' in page.locator('#portal-terms').inner_text()
             return True

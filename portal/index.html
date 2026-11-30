@@ -38,7 +38,21 @@
       </div>
       <div class="portal-buttons"><button id="portal-retry" type="button" class="quiet">Retry</button><button id="portal-cancel" type="button" class="quiet">Cancel</button></div>
       <p id="portal-message" class="message" role="status" aria-live="polite"></p>
-      <p class="muted">Only simple recognized acceptance pages are automated. Account login, payment and CAPTCHA need manual assistance. SOCKS fallback is planned for the next milestone.</p>
+      <p class="muted">Only simple recognized acceptance pages are automated. Account login, payment and CAPTCHA need manual assistance. Use the temporary manual proxy below for unsupported provider sign-in flows.</p>
+    </section>
+    <section class="card"><p class="eyebrow">MANUAL PROVIDER SIGN-IN</p><h2>Temporary Alfa browser proxy</h2>
+      <p>Start only when you want to sign in manually. This does not approve or remember terms for automatic authentication.</p>
+      <label for="proxy-duration">Session duration</label><select id="proxy-duration"><option value="300">5 minutes</option><option value="900" selected>15 minutes</option><option value="1800">30 minutes</option></select>
+      <div class="portal-buttons"><button id="proxy-start" type="button">Start manual session</button><button id="proxy-stop" type="button" class="quiet" disabled>Stop proxy</button><button id="proxy-verify" type="button" class="quiet" disabled>Verify connectivity</button></div>
+      <p id="proxy-status" role="status" aria-live="polite">No manual session</p><p id="proxy-expiry"></p><p id="proxy-connectivity" class="muted"></p>
+      <div id="proxy-instructions" hidden><p>On your laptop, replace YOUR_PI_USER with your Pi SSH account and add your usual identity option if needed:</p><pre id="proxy-command" class="terms"></pre>
+      <ol><li>Keep the SSH command running. It binds only laptop localhost.</li><li>Use a dedicated browser profile configured for SOCKS5 at <strong>127.0.0.1:1081</strong>, with DNS through the SOCKS proxy. Disable browser secure DNS and direct-connection fallback for this profile.</li><li>Open <strong>http://neverssl.com/</strong> in that profile to find the provider sign-in page. Read and accept terms yourself.</li><li>Choose Verify connectivity, then stop the proxy and close the SSH tunnel when finished.</li></ol>
+      <p class="muted">Alfa IPv4 web traffic (TCP 80/443) only. No UDP, IPv6, management access or unrelated private networks. Other browser profiles and automatic checks remain separate. Use the SSH local forward shown here, rather than ssh -D, which could use another host route.</p></div>
+      <p id="proxy-message" role="status" class="message"></p>
+    </section>
+    <section class="card"><p class="eyebrow">SAVED CONSENT</p><h2>Remembered portal approvals</h2><p>Disabling stops future matching automatic acceptance. Forgetting removes the saved profile. Neither action ends a provider session or stops a manual proxy session.</p>
+      <button id="approvals-refresh" type="button" class="quiet">Refresh approvals</button><ul id="approvals-list" class="network-list"></ul>
+      <div id="approval-details" hidden><h3 id="approval-title"></h3><pre id="approval-terms" class="terms"></pre><p id="approval-actions"></p></div><p id="approvals-message" role="status" class="message"></p>
     </section>
     <footer>Local assets. No cloud dashboard. No automatic speed tests.</footer>
   </main>

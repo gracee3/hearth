@@ -1,6 +1,6 @@
 # Captive portal automation and provisioning
 
-Decision date: 2026-11-30. Status: milestones 1–4 implemented; offline browser fixtures and live isolated detection/HTTPS verification validated. Live authentication requires appropriate approval. This extends [WIFI_PORTAL.md](WIFI_PORTAL.md) and the existing dashboard, not a replacement for the current network stack.
+Decision date: 2026-11-30. Status: milestones 1–4 and the Alfa stage of milestone 5 implemented; offline browser fixtures and live isolated detection/HTTPS verification validated. Live authentication requires appropriate approval. This extends [WIFI_PORTAL.md](WIFI_PORTAL.md) and the existing dashboard, not a replacement for the current network stack.
 
 ## Dependency baseline
 
@@ -87,13 +87,15 @@ Use a sanitized synthetic fixture reproducing these mechanics, not live URLs, cr
 
 ### Manual fallback
 
+The Alfa implementation now provides explicitly started, expiring SOCKS5 TCP web sessions through an SSH-forwarded, peer-UID-checked Unix socket. See [manual proxy operation, isolation and validation](MANUAL_PROXY.md). Other WANs and routing-pool integration remain future work.
+
 Provide temporary authenticated SOCKS5 access per WAN for laptop-assisted authentication and diagnostics. Proposed ports 1081 Wi-Fi, 1082 Starlink, 1083 Nighthawk, 1084 Android tether; final allocation configurable. Restrict to trusted management clients (prefer SSH tunnel or explicit authenticated enablement), never WAN ingress; proxy DNS through selected uplink, prevent fallback and block access to internal management networks. Tear down or expire after use. Dedicated browser profile on laptop; other household traffic unchanged. Verify success independently and account for provider device/session binding or restrictions. Manual auth does not automatically record consent or a replayable profile; operator can approve a proposed profile separately.
 
 Dashboard shows per-WAN state, portal recognition, required actions, review/approve, retry and manual login. No credentials in logs, URLs or status. Preserve dashboard access even if every WAN fails.
 
 ## Implementation milestones
 
-Milestones 1–2 are implemented and verified on the Pi; see [the provisioning guide](BROWSER_PROVISIONING.md) and [observed inventory](../provision/observed-pi.json). Milestones 3–4 are implemented as a combined functional milestone; see [the implementation and validation guide](CAPTIVE_IMPLEMENTATION.md). SOCKS fallback/routing integration and approved live authentication validation remain pending. No live portal forms were submitted during implementation.
+Milestones 1–2 are implemented and verified on the Pi; see [the provisioning guide](BROWSER_PROVISIONING.md) and [observed inventory](../provision/observed-pi.json). Milestones 3–4 are implemented as a combined functional milestone; see [the implementation and validation guide](CAPTIVE_IMPLEMENTATION.md). The initial Alfa SOCKS fallback is implemented; broader WAN/routing integration and approved live authentication validation remain pending. See [milestone 5 implementation](MANUAL_PROXY.md). No live portal forms were submitted during implementation.
 
 1. Install and verify pinned browser environment on Pi; commit actual provisioning decisions and inventory summary; no live portal submission yet.
 2. Add idempotent provisioning module, lock/manifest and tests; keep base installer lightweight.
