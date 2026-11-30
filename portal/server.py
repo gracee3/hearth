@@ -64,6 +64,23 @@ def network_summary():
         return {"sampled_at": None, "wans": {}}
 
 
+def settings_inventory():
+    interfaces = Path("/sys/class/net")
+    return {
+        "management": {"https_port": 8443, "hosts": sorted(HOSTS)},
+        "interfaces": [
+            {"name": name, "role": role, "present": (interfaces / name).exists()}
+            for name, role in (
+                ("br-lan", "Trusted LAN"),
+                ("wlan0", "Trusted Wi-Fi"),
+                ("lan-usb", "Trusted Ethernet"),
+                ("eth0", "Wired WAN"),
+                ("wan-wifi", "Alfa WAN"),
+            )
+        ],
+    }
+
+
 def make_handler(password):
     class Handler(BaseHTTPRequestHandler):
         server_version = "Hearth"
@@ -120,6 +137,10 @@ def make_handler(password):
                 self.operation({"action": "manual_status" if self.path.endswith("manual") else "approvals"}, captive=True)
             elif self.path == "/api/portal/status":
                 self.operation({"action": "status"}, captive=True)
+            elif self.path == "/api/settings":
+                self.respond(200, settings_inventory())
+            elif self.path == "/api/wifi/profiles":
+                self.operation({"action": "profiles"})
             elif self.path == "/api/network/status":
                 self.respond(200, network_summary())
             elif self.path == "/api/status":

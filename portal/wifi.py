@@ -159,6 +159,26 @@ class Manager:
                 "connecting": pending, "message": message,
                 "internet": "unverified", "lan_address": "10.42.0.1"}
 
+    def profiles(self):
+        with self.lock:
+            if self.pending:
+                raise WifiError("Wait for the connection attempt to finish.")
+            with Control() as control:
+                lines = control.request("LIST_NETWORKS").splitlines()[1:]
+        profiles = []
+        for line in lines[:32]:
+            fields = line.split("\t")
+            if len(fields) != 4 or not fields[0].isascii() or not fields[0].isdigit():
+                continue
+            _, ssid, _, flags = fields
+            profiles.append({
+                "ssid": decode_ssid(ssid).decode("utf-8", "replace"),
+                "current": "[CURRENT]" in flags,
+                "disabled": "[DISABLED]" in flags,
+                "temporarily_disabled": "[TEMP-DISABLED]" in flags,
+            })
+        return {"profiles": profiles}
+
     def scan(self):
         with self.lock:
             if self.pending:
@@ -292,6 +312,8 @@ def serve():
                 action = data.get("action")
                 if action == "status":
                     response = manager.status()
+                elif action == "profiles":
+                    response = manager.profiles()
                 elif action == "scan":
                     response = manager.scan()
                 elif action == "connect":

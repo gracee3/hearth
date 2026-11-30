@@ -9,7 +9,7 @@
 </head>
 <body>
   <main>
-    <header><a class="brand" href="/">hearth<span>●</span></a><span class="tag">Local administration</span></header>
+    <header><a class="brand" href="/">hearth<span>●</span></a><a class="tag" href="#settings">Settings</a></header>
     <section class="intro"><p class="eyebrow">YOUR CONNECTION, WHEREVER YOU ARE</p><h1>Find your way online.</h1><p>Join an external Wi-Fi network through the Alfa. Your private Hearth connection stays available.</p></section>
     <section class="status-grid" aria-label="Connection status">
       <article class="card"><p class="eyebrow">PRIVATE LAN</p><h2>Connected to Hearth</h2><p>Management address <strong>10.42.0.1</strong></p></article>
@@ -18,6 +18,15 @@
     <section class="card" aria-labelledby="network-heading">
       <h2 id="network-heading">WAN health</h2>
       <p id="network-summary">Waiting for telemetry</p>
+    </section>
+    <section class="card" id="settings" aria-labelledby="settings-heading">
+      <h2 id="settings-heading">Settings</h2>
+      <p id="settings-management"></p>
+      <ul id="settings-interfaces"></ul>
+      <h3>Saved Alfa connections</h3>
+      <button type="button" class="quiet" id="settings-refresh">Refresh settings</button>
+      <ul id="settings-profiles"></ul>
+      <p id="settings-status" role="status"></p>
     </section>
     <p id="message" class="message" role="status" aria-live="polite"></p>
     <section class="card networks"><div class="section-title"><div><p class="eyebrow">NEARBY NETWORKS</p><h2>Choose a Wi-Fi network</h2></div><button id="scan" type="button">Scan networks</button></div><p class="muted">Scans run only when requested. WPA2 Personal, WPA3 Personal, and open networks are supported.</p><ul id="networks" class="network-list"><li class="empty">Scan to see nearby networks.</li></ul></section>

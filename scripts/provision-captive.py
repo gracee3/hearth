@@ -16,7 +16,8 @@ RELEASES = BASE / 'captive-releases'
 CURRENT = BASE / 'captive-current'
 STATE = Path('/var/lib/hearth/captive')
 CONFIG = Path('/etc/hearth/captive.json')
-TARGETS = {'server.py': '/usr/local/lib/hearth/server.py', 'index.html': '/usr/local/share/hearth/portal/index.html',
+WIFI_HELPER = '/usr/local/lib/hearth/wifi.py'
+TARGETS = {'wifi.py': WIFI_HELPER, 'server.py': '/usr/local/lib/hearth/server.py', 'index.html': '/usr/local/share/hearth/portal/index.html',
            'app.js': '/usr/local/share/hearth/portal/app.js', 'style.css': '/usr/local/share/hearth/portal/style.css',
            'hearth-captive.service': '/etc/systemd/system/hearth-captive.service'}
 
@@ -198,6 +199,8 @@ def restore(record):
         run('systemctl', 'enable', '--now', 'hearth-captive.service')
     else:
         subprocess.run(['systemctl', 'disable', 'hearth-captive.service'], capture_output=True)
+    if WIFI_HELPER in record['files']:
+        run('systemctl', 'restart', 'hearth-wifi.service')
     run('systemctl', 'restart', 'hearth-portal.service')
 
 
@@ -281,11 +284,14 @@ def main(payload):
             subprocess.run(['systemctl', 'stop', 'hearth-captive.service'], capture_output=True, timeout=25)
             activate(release)
             dashboard_changed = any(not file_ok(Path(target), payload['files'][name].encode()) for name, target in TARGETS.items() if name != 'hearth-captive.service')
+            wifi_changed = not file_ok(Path(WIFI_HELPER), payload['files']['wifi.py'].encode())
             for name, target in TARGETS.items():
                 if not file_ok(Path(target), payload['files'][name].encode()):
                     atomic(Path(target), payload['files'][name].encode())
             run('systemctl', 'daemon-reload')
             run('systemctl', 'enable', '--now', 'hearth-captive.service')
+            if wifi_changed:
+                run('systemctl', 'restart', 'hearth-wifi.service')
             if dashboard_changed:
                 run('systemctl', 'restart', 'hearth-portal.service')
             after = check(payload)

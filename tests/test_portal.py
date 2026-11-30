@@ -25,6 +25,23 @@ class WifiTests(unittest.TestCase):
             wifi.Manager().connect({"ssid_hex": b"Hearth".hex(), "mode": "wpa2", "password": "testpassword"})
         control.assert_not_called()
 
+    def test_profiles_show_state_without_bssid_or_credentials(self):
+        with patch.object(wifi, "Control") as control:
+            request = control.return_value.__enter__.return_value.request
+            request.return_value = (
+                "network id / ssid / bssid / flags\n"
+                "0\tSPL Public wifi\taa:bb:cc:dd:ee:ff\t[CURRENT]\n"
+                "1\tDormant\tany\t[DISABLED]\n"
+            )
+            profiles = wifi.Manager().profiles()["profiles"]
+        request.assert_called_once_with("LIST_NETWORKS")
+        self.assertEqual(profiles, [
+            {"ssid": "SPL Public wifi", "current": True, "disabled": False,
+             "temporarily_disabled": False},
+            {"ssid": "Dormant", "current": False, "disabled": True,
+             "temporarily_disabled": False},
+        ])
+
     def test_scan_decodes_ssid_bytes_and_deduplicates_by_security(self):
         rows = "bssid / frequency / signal level / flags / ssid\n"
         rows += "aa\t2412\t-70\t[WPA2-PSK-CCMP][ESS]\tCafe\\x20WiFi\n"
@@ -119,6 +136,15 @@ class HttpTests(unittest.TestCase):
     def test_login_required_and_host_rebinding_rejected(self):
         self.assertEqual(self.request("GET", "/api/status")[0], 401)
         self.assertEqual(self.request("GET", "/api/status", headers={**self.auth(), "Host": "evil.invalid"})[0], 403)
+
+    def test_settings_and_alfa_profiles_require_authentication(self):
+        for path in ("/api/settings", "/api/wifi/profiles"):
+            self.assertEqual(self.request("GET", path)[0], 401)
+        with patch.object(server, "helper", return_value={"ok": True, "data": {"profiles": []}}) as helper:
+            self.assertEqual(self.request("GET", "/api/settings", headers=self.auth())[0], 200)
+            helper.assert_not_called()
+            self.assertEqual(self.request("GET", "/api/wifi/profiles", headers=self.auth())[0], 200)
+            helper.assert_called_once_with({"action": "profiles"})
 
     def test_network_summary_is_optional_and_requires_login(self):
         with TemporaryDirectory() as directory:

@@ -289,3 +289,43 @@ async function refreshApprovals() {
 byId('approvals-refresh').addEventListener('click',refreshApprovals);
 refreshManual(); refreshApprovals();
 setInterval(refreshManual,2000);
+
+
+function settingsList(id, labels) {
+  const items = labels.map(label => {
+    const item = document.createElement("li");
+    item.textContent = label;
+    return item;
+  });
+  byId(id).replaceChildren(...items);
+}
+
+async function refreshSettings() {
+  const button = byId("settings-refresh");
+  const status = byId("settings-status");
+  button.disabled = true;
+  status.textContent = "Loading settings…";
+  try {
+    const data = await api("/api/settings");
+    byId("settings-management").textContent =
+      "Dashboard addresses: " + data.management.hosts.join(", ");
+    settingsList("settings-interfaces", data.interfaces.map(row =>
+      row.role + " (" + row.name + ") · " + (row.present ? "present" : "absent")
+    ));
+    const {profiles} = await api("/api/wifi/profiles");
+    settingsList("settings-profiles", profiles.map(profile => {
+      const state = profile.current ? "connected" : profile.disabled ? "disabled" :
+        profile.temporarily_disabled ? "temporarily disabled" : "available";
+      return (profile.ssid || "Hidden network") + " · " + state;
+    }));
+    status.textContent = profiles.length ? "" : "No saved Alfa connections.";
+  } catch (error) {
+    settingsList("settings-profiles", []);
+    status.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+byId("settings-refresh").addEventListener("click", refreshSettings);
+refreshSettings();
