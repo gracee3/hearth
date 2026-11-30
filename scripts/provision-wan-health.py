@@ -7,11 +7,13 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import stat
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = Path("/opt/hearth/wan-health")
 UNITS = Path("/etc/systemd/system")
+RUNTIME = Path("/run/hearth-wan")
 TIMER = "hearth-wan-health.timer"
 SERVICE = "hearth-wan-health.service"
 TOOLS = ("/usr/bin/python3", "/usr/bin/networkctl", "/usr/bin/ping",
@@ -77,7 +79,8 @@ class Provisioner:
     def stop(self):
         run("/usr/bin/systemctl", "disable", "--now", TIMER)
         run("/usr/bin/systemctl", "stop", SERVICE)
-        run("/usr/bin/systemctl", "clean", "--what=runtime", SERVICE)
+        if RUNTIME.exists():
+            run("/usr/bin/systemctl", "clean", "--what=runtime", SERVICE)
 
     def remove(self):
         for path in self.paths.values():
@@ -102,8 +105,14 @@ class Provisioner:
             raise RuntimeError("Missing native dependencies: " + ", ".join(missing))
         # Refuse units loaded from other systemd search paths, including transient overrides.
         for name in (SERVICE, TIMER):
-            unit = run("/usr/bin/systemctl", "show", "-p", "LoadState", "--value", name)
-            if unit.stdout.strip() != "not-found":
+            try:
+                unit = run("/usr/bin/systemctl", "show", "-p", "LoadState", "--value", name)
+                state = unit.stdout.strip()
+            except subprocess.CalledProcessError as error:
+                if not error.stdout or error.stdout.strip() != "not-found":
+                    raise
+                state = "not-found"
+            if state != "not-found":
                 raise RuntimeError(f"Refusing existing systemd unit: {name}")
         self.base.mkdir(mode=0o755)
         created = []
@@ -170,7 +179,11 @@ def main():
             if os.geteuid() != 0:
                 parser.error("apply and rollback require root")
             install.base.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
-            with (install.base.parent / ".wan-health-deploy.lock").open("a") as lock:
+            parent = install.base.parent.lstat()
+            if not stat.S_ISDIR(parent.st_mode) or parent.st_uid != 0 or parent.st_mode & 0o022:
+                raise RuntimeError("Deployment parent must be a root-owned directory without group/other write access")
+            lock_path = install.base.parent / ".wan-health-deploy.lock"
+            with os.fdopen(os.open(lock_path, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600), "a") as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 result = install.apply(args.target) if args.mode == "apply" else install.rollback()
         print(json.dumps(result, indent=2))
