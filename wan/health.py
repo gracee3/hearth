@@ -115,7 +115,7 @@ def lease(interface):
                 or dns_address.is_multicast or dns_address.is_unspecified
                 or any(dns_address in segment for segment in LOCAL_SEGMENTS)):
             return "unconfigured", None
-        return "unknown", (data["Index"], address, gateway, dns)
+        return "unknown", (data["Index"], address, gateway, dns, subnet.prefixlen)
     except (OSError, ValueError, TypeError, KeyError, StopIteration, subprocess.SubprocessError):
         return "unconfigured", None
 
@@ -150,6 +150,10 @@ def ping(interface, target):
     return (float(rtt[1]) / 1000 if rtt else None, float(loss[1]) / 100 if loss else None)
 
 
+def lease_identity(details, bssid):
+    return hashlib.sha256(repr((details, bssid)).encode()).hexdigest()
+
+
 def observe(interface, target, previous, https_host=None):
     interface = device_name(interface)
     state, details = lease(interface)
@@ -159,7 +163,7 @@ def observe(interface, target, previous, https_host=None):
     if https_host and not probe_route_ready(interface, details[1], details[2], target):
         return result
     bssid = association(interface)
-    identity = hashlib.sha256(repr((details, bssid)).encode()).hexdigest()
+    identity = lease_identity(details, bssid)
     if previous.get("lease") != identity:
         previous = {}
     try:

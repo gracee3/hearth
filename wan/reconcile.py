@@ -1,11 +1,12 @@
 """Compile an isolated WAN routing candidate. This command never applies it."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from ipaddress import IPv4Address, IPv4Interface, IPv4Network
 import json
 from pathlib import Path
 import time
 
-from wan.health import LOCAL_SEGMENTS, MAX_AGE
+from wan.health import LOCAL_SEGMENTS, MAX_AGE, association, device_name, lease, lease_identity
 from wan.policy import LINKS, TABLES, bounded, load
 
 LAN = IPv4Network("10.42.0.0/24")
@@ -30,6 +31,30 @@ def leases_from(document):
             raise ValueError(f"Conflicting subnet, gateway or lease identity for {wan}")
         leases[wan] = address, gateway, row["lease"]
     return leases
+
+
+def live_lease(wan):
+    interface = device_name(wan)
+    if interface != LINKS[wan]:
+        # The candidate must route through the same physical interface it inspected.
+        return None
+    _, first = lease(interface)
+    if first is None:
+        return None
+    bssid = association(interface)
+    if interface == "wan-wifi" and bssid is None:
+        return None
+    if lease(interface)[1] != first or association(interface) != bssid:
+        return None
+    _, address, gateway, _, prefix = first
+    return {"address": f"{address}/{prefix}", "gateway": gateway,
+            "lease": lease_identity(first, bssid)}
+
+
+def live_inventory():
+    with ThreadPoolExecutor(max_workers=len(LINKS)) as pool:
+        return {wan: row for wan, row in zip(LINKS, pool.map(live_lease, LINKS))
+                if row is not None}
 
 
 def selected_wan(decision, leases, now):
@@ -68,7 +93,7 @@ def compile_plan(decision, inventory, now):
     remove_rules.append(f"rule del {block_rule}")
     initial = f'''
 table inet {TABLE} {{
-    set allowed {{ type mark . ifname; }}
+    set allowed {{ type mark . ifname; flags timeout; }}
     map selected {{ type ifname : mark; elements = {{ "br-lan" : 0 }}; }}
     chain classify {{
         type filter hook prerouting priority mangle; policy accept;
@@ -96,12 +121,16 @@ table inet {TABLE} {{
 }}
 '''.lstrip()
     release = ""
+    remaining_ms = (int((decision["evaluated_at"] + MAX_AGE - now) * 1000)
+                    if selected else 0)
+    if remaining_ms <= 0:
+        selected = None
     if selected:
         mark, link = MARKS[selected], LINKS[selected]
         release = (
             f"delete element inet {TABLE} selected {{ \"br-lan\" }}\n"
             f"add element inet {TABLE} selected {{ \"br-lan\" : {mark:#x} }}\n"
-            f"add element inet {TABLE} allowed {{ {mark:#x} . \"{link}\" }}\n"
+            f"add element inet {TABLE} allowed {{ {mark:#x} . \"{link}\" timeout {remaining_ms}ms }}\n"
         )
     block = (
         f"flush set inet {TABLE} allowed\n"
@@ -117,10 +146,14 @@ table inet {TABLE} {{
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--decision", type=Path, required=True)
-    parser.add_argument("--leases", type=Path, required=True)
+    inventory = parser.add_mutually_exclusive_group(required=True)
+    inventory.add_argument("--leases", type=Path)
+    inventory.add_argument("--live-inventory", action="store_true",
+                           help="read current networkd leases; still only prints a plan")
     args = parser.parse_args()
     try:
-        print(json.dumps(compile_plan(load(args.decision), load(args.leases), time.time()), indent=2))
+        leases = live_inventory() if args.live_inventory else load(args.leases)
+        print(json.dumps(compile_plan(load(args.decision), leases, time.time()), indent=2))
     except (OSError, ValueError, TypeError) as error:
         parser.exit(1, f"Cannot compile WAN routing candidate: {error}\n")
 

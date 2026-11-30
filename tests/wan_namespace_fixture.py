@@ -63,11 +63,11 @@ def receivers(sockets, payload):
     return seen
 
 
-def plan_for(wan):
+def plan_for(wan, age=0):
     now = time.time()
     leases = {"wan-sat": {"address": "192.0.2.2/24", "gateway": "192.0.2.1", "lease": "sat"},
               "wan-wifi": {"address": "192.0.2.3/24", "gateway": "192.0.2.1", "lease": "wifi"}}
-    decision = {"version": 1, "evaluated_at": now, "selected": wan,
+    decision = {"version": 1, "evaluated_at": now - age, "selected": wan,
                 "selected_lease": leases[wan]["lease"], "wans": {wan: {"eligible": True}}}
     return compile_plan(decision, leases, now)
 
@@ -111,6 +111,15 @@ def main():
         assert receivers([sat, wifi], b"old-flow-blocked") == set()
         send(sender, frame, "203.0.113.7", 50003, b"starlink-selected")
         assert receivers([sat, wifi], b"starlink-selected") == {("eth0p", "192.0.2.2")}
+        nft(starlink["guard_block"])
+        nft(plan_for("wan-sat", age=44)["guard_release"])
+        send(sender, frame, "203.0.113.7", 50005, b"before-expiry")
+        assert receivers([sat, wifi], b"before-expiry") == {("eth0p", "192.0.2.2")}
+        time.sleep(1.1)
+        send(sender, frame, "203.0.113.7", 50006, b"after-expiry")
+        assert receivers([sat, wifi], b"after-expiry") == set()
+        nft(starlink["guard_block"])
+        nft(starlink["guard_release"])
         ip("route", "del", "default", "via", "192.0.2.1", "dev", "eth0", "metric", "100", "table", "10430")
         send(sender, frame, "203.0.113.7", 50004, b"failed-route-no-fallback")
         assert receivers([sat, wifi], b"failed-route-no-fallback") == set()
@@ -119,7 +128,7 @@ def main():
     nft(starlink["guard_remove"])
     assert "10430" not in ip("-4", "rule", "show")
     assert "dev eth0" in ip("-4", "route", "show", "default")
-    print("Namespace forwarding, strict pin, old-flow block, unreachable fallback, local access and rollback passed")
+    print("Namespace forwarding, strict pin, old-flow block, lease expiry, unreachable fallback, local access and rollback passed")
 
 
 if __name__ == "__main__":
