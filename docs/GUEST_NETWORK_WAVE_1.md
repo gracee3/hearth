@@ -1,0 +1,40 @@
+# Guest network wave 1
+
+Wave 1 started from `efd10a6`. Networking/QoS and telemetry/DNS were developed in separate worktrees. Integration used a third checkout so in-progress work in the original checkout could continue.
+
+## Implementation status
+
+| Milestone | Delivered in wave 1 | Still open |
+| --- | --- | --- |
+| 5 | Four WAN identities, bound ICMP and lease DNS sampling, hotplug awareness, hysteresis, read-only readiness checks, and a forwarding design | Adapter matching, isolated routing and NAT, real failover, and authenticated per-WAN SOCKS |
+| 6 | Atomic volatile telemetry, authenticated dashboard summary, opt-in collector and Node Exporter lifecycle, example Prometheus and Grafana configurations | Pi baseline and resource measurements, WAN scrape denial, restart/reboot validation, and captive-state metrics |
+| 7 | Household DNS policy compiler and staged AdGuard Home cutover and rollback procedure | Pinned ARM64 release, reviewed blocklist, and live cache, filtering, failure, and rollback tests |
+| 8 | Read-only CAKE/IFB preflight and static shaping proposal | Pi capability and latency tests, activation, and rollback |
+
+See [WAN health and QoS](WAN_HEALTH_QOS.md) and [telemetry and DNS](TELEMETRY_DNS.md) for ownership, dependencies, commands and field gates. The existing base installer dispatch, routing rules, DHCP and captive automation retain their current configuration.
+
+## Offline results
+
+- All 60 Python tests passed. The integration fixture passed an advisory WAN health sample through the textfile collector and dashboard API.
+- The WAN timer/service and telemetry collector passed systemd verification. Node Exporter binary validation was unavailable on the development host, where the executable is absent.
+- The DNS example rendered and Grafana JSON parsed. The WAN plan reported all four managed interfaces absent. The QoS plan confirmed that activation was disabled.
+
+## Dashboard integration
+
+The trusted HTTPS dashboard reads version 1 of `/run/hearth-telemetry/status.json` via the authenticated `GET /api/network/status` endpoint. The response includes the sample timestamp, the four fixed WAN states, the WAN preferred by the probes if available, and temperature. The dashboard treats samples older than 90 seconds as stale. The endpoint works independently of the Wi-Fi and captive local control sockets. Existing portal installers already package the dashboard assets and server.
+
+## Deployment observations
+
+The Pi hostname resolved to the trusted gateway at `10.42.0.1`. The existing dashboard answered HTTPS with HTTP 401 on an unauthenticated request. SSH reached the host using its known hostname but rejected the Hearth key for both documented account names. The numeric address lacked a trusted host-key entry. No Pi services, routes, packages, or firewall settings were changed. An unprivileged network namespace attempt on the integration workstation failed at the UID mapping step.
+
+The development host ran Python 3.14.4, Linux 7.0.0-42-generic, systemd 259, and iproute2 6.19.0. The CAKE preflight found module metadata for both CAKE and IFB on this host. The browser smoke test used Chromium 154 and synthetic loopback HTTP fixtures.
+
+Debian trixie lists Node Exporter 1.9.0-1+b4 for ARM64. The Pi's installed version and package candidate remain unverified. See [Debian's ARM64 package entry](https://packages.debian.org/trixie/arm64/prometheus-node-exporter).
+
+## Field validation
+
+1. Restore verified SSH access and record the Pi's live route, DHCP, DNS listener, dashboard and captive baseline before changing any services.
+2. Validate the telemetry listener from the trusted LAN and verify that it is inaccessible from each WAN. Compare dashboard state, counters, association and sample age with the Pi's read-only tools.
+3. Exercise each available WAN separately, then test overlapping WANs, hotplug, captive transitions, DNS and route isolation, and forced failures. Check that SSH, dashboard and captive automation survive. Test SOCKS authentication, expiry and WAN loss once the per-WAN transport is ready.
+4. Stage DNS alongside the existing service, check local names and household exceptions, then simulate failure and recover the original DNS path. Verify that captive namespace resolution still uses the provider resolver.
+5. Verify CAKE and IFB on the Pi and measure idle and loaded latency, CPU, and throughput before choosing rates. Test both directions and measure after rollback.

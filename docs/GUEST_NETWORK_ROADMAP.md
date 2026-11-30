@@ -2,6 +2,8 @@
 
 Decision: 2026-11-30. Approved design, not deployed capability. Continues captive portal milestones 1–4 in [CAPTIVE_PORTALS.md](CAPTIVE_PORTALS.md). Numbers below are the expanded implementation sequence, distinct from the older project-spec roadmap. Preserve the current trusted LAN, dashboard and isolated upstream captive worker.
 
+See the [wave 1 implementation and validation record](GUEST_NETWORK_WAVE_1.md).
+
 ## Architecture and defaults
 
 Keep Debian ARM64, systemd-networkd, hostapd, wpa_supplicant, nftables, Python standard-library control plane and systemd. No desktop, container runtime or frontend build required. One DHCP authority per segment (networkd initially; dnsmasq if needed). AdGuard Home is preferred DNS filter, openNDS candidate for downstream guest admission, CAKE/tc/IFB for shaping, nftables counters and SQLite for authoritative accounting. Evaluate nlbwmon only if packaging and integration justify it. Node Exporter on Pi; Prometheus/Grafana/optional Alertmanager on external host. fping, iw, tc, conntrack, vnstat, mtr, iperf3 and ethtool for diagnostics; Flent on external host. Avoid continuous packet capture or heavyweight traffic inspection.

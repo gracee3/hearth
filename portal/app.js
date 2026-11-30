@@ -206,7 +206,7 @@ async function refreshNetwork() {
     const health = Object.entries(labels).map(([name, label]) =>
       label + " " + (data.wans[name] || "unknown")
     );
-    if (labels[data.active]) health.push("Active " + labels[data.active]);
+    if (labels[data.active]) health.push("Preferred by probes " + labels[data.active]);
     if (Number.isFinite(data.temperature_celsius)) {
       health.push(data.temperature_celsius.toFixed(1) + " °C");
     }
