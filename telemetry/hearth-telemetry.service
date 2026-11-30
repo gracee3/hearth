@@ -1,0 +1,21 @@
+[Unit]
+Description=Hearth read-only telemetry collector
+
+[Service]
+Type=simple
+DynamicUser=yes
+RuntimeDirectory=hearth-telemetry
+RuntimeDirectoryMode=0755
+ExecStart=/usr/bin/python3 -B /opt/hearth/telemetry/collector.py
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+MemoryMax=48M
+TasksMax=8
+
+[Install]
+WantedBy=multi-user.target

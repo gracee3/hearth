@@ -1,0 +1,23 @@
+[Unit]
+Description=Hearth trusted-LAN Node Exporter
+Requires=hearth-telemetry.service
+After=network-online.target hearth-telemetry.service
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+ExecStart=/usr/bin/prometheus-node-exporter --web.listen-address=10.42.0.1:9100 --collector.textfile.directory=/run/hearth-telemetry
+IPAddressDeny=any
+IPAddressAllow=10.42.0.0/24
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_NETLINK
+Restart=on-failure
+RestartSec=10s
+MemoryMax=96M
+TasksMax=32
+
+[Install]
+WantedBy=multi-user.target
