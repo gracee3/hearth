@@ -1,0 +1,108 @@
+# Hearth — Project Specification
+
+Status: Initial design, 2026-11-30
+
+> Home is wherever you connect.
+
+## Vision
+
+Hearth is a portable, private, energy-aware household infrastructure platform. It provides a permanent local network independent of location and upstream connectivity. It is an appliance rather than a general-purpose computer requiring ongoing attention.
+
+## Goals and principles
+
+- Offline first: local services remain available without internet.
+- Connection agnostic: four independent WAN sources at launch.
+- Private by default: isolate household clients from untrusted upstream networks.
+- Energy aware: minimize idle consumption and unnecessary active radios.
+- Portable, modular, reproducible and recoverable after abrupt power loss.
+- Minimize dependencies, background processes and SD card writes.
+- Use existing Linux primitives rather than reimplementing them.
+- CLI-first, no mandatory GUI or cloud service.
+
+## Base platform
+
+Raspberry Pi 4, Raspberry Pi OS Lite 64-bit (Debian-based), stock kernel and firmware, ARM64, systemd, APT, ext4, SSH administration. Hostname: hearth. No desktop, display server, Docker, Kubernetes, Node.js or mandatory Python runtime for Hearth itself. Prefer native Rust binaries and eventual .deb packaging. A future bootable HearthOS image is a deployment option, not a separate distribution to maintain.
+
+## Initial hardware and network topology
+
+| Role | Device | Transport | Proposed stable interface |
+| --- | --- | --- | --- |
+| WAN 1 | Starlink Mini | Ethernet | wan-sat |
+| WAN 2 | Netgear Nighthawk MR6500 | USB tethering | wan-cell |
+| WAN 3 | Alfa USB Wi-Fi adapter | Wi-Fi station | wan-wifi |
+| WAN 4 | Android phone | USB tethering | wan-phone |
+| LAN | Pi 4 onboard Wi-Fi | Access point | lan-wifi |
+
+All four WANs terminate independently at the Pi. The Pi provides routing, firewall, NAT, DNS, DHCP and traffic policy to a permanent private Wi-Fi network. Proposed SSID: Hearth; subnet: 10.42.0.0/24; local name: hearth.home.arpa. Use WPA2/WPA3 as supported. Credentials must not be committed.
+
+Interface names are proposed, not observed. Verify USB network drivers (including Android and MR6500), Alfa chipset support, AP capability, simultaneous USB operation and power budget. Use persistent hardware-based interface naming where practical. Account for tethering disconnects, Android user interaction and carrier restrictions. Starlink bypass mode is optional pending testing; do not assume power savings.
+
+## Networking requirements
+
+- Maintain LAN connectivity and local DNS/DHCP independently of WAN state.
+- Discover and monitor all four uplinks, including hotplug and reconnect.
+- Configurable priority, manual preference and per-uplink enable/disable.
+- Detect real internet reachability rather than link state alone; distinguish captive portals.
+- Support automatic failover and recovery with hysteresis; avoid route flapping.
+- Use separate routing tables and interface-bound probes where needed.
+- Initial strategy: one preferred healthy uplink, not bonding. Existing sessions may break on WAN changes.
+- Track traffic per uplink; support metered plans, quotas and conservation policies.
+- DNS caching and configurable domain-based ad/tracker blocking; do not promise universal ad blocking or HTTPS compression.
+- Traffic shaping and congestion management using native Linux facilities.
+- Default-deny unsolicited WAN ingress; restrict management to trusted LAN or explicitly authorized access.
+- Prevent unintended IPv6 bypass/leaks; explicitly configure or disable forwarding until supported.
+- Handle public Wi-Fi captive portal authentication without exposing LAN clients directly.
+- Provide clear status and diagnostics when all WANs are unavailable.
+
+Illustrative priority: public Wi-Fi, dedicated cellular, Android tether, satellite. Actual ordering is configurable and should consider cost, reliability, power and security.
+
+## Native Linux stack
+
+- iproute2: interfaces, policy routing, routing tables, tc.
+- nftables: firewall and NAT.
+- hostapd: private access point.
+- dnsmasq: LAN DHCP, DNS cache and blocklists.
+- wpa_supplicant: upstream Wi-Fi station.
+- systemd-networkd: interface configuration; migrate from NetworkManager carefully and avoid overlapping interface ownership.
+- iw, ethtool, wireless-regdb, tcpdump, conntrack, ca-certificates: hardware support and diagnostics.
+
+## Hearth software
+
+Start with native configuration and installation scripts; introduce Rust only where dynamic orchestration adds value.
+
+- hearthd: health checks, failover, routing policy, bandwidth accounting, power policy, configuration validation and status.
+- hearthctl: local CLI for status, WAN listing/preference/enable/disable, Wi-Fi scanning and connection, traffic, power and configuration validation.
+- TOML configuration; no hard-coded credentials.
+- systemd supervision, bounded logging, atomic configuration updates and safe rollback.
+- Proposed paths: /usr/bin/hearthctl, /usr/sbin/hearthd, /etc/hearth/, /var/lib/hearth/, /run/hearth/, /srv/hearth/.
+- Proposed monorepo: crates/hearthd, crates/hearth-cli, crates/hearth-net, crates/hearth-power, crates/hearth-api, config/, systemd/, scripts/, tests/, docs/, images/. API and additional crates are future options, not mandatory initial dependencies.
+
+## Power and reliability
+
+Measure baseline and per-uplink power consumption; account for USB tether charging and Pi supply capacity. Prefer shutting down unused uplinks where hardware permits, with explicit recovery behavior. Do not assume software can physically power off every device. Preserve local services during conservation mode. Minimize persistent writes, bound logs, and test unexpected power loss and reboot recovery.
+
+## Roadmap
+
+1. Establish headless Pi OS baseline, SSH and reproducible configuration.
+2. Bring up private AP, DHCP, DNS, firewall and Starlink routing.
+3. Validate MR6500, Alfa public Wi-Fi and Android USB tether individually and concurrently.
+4. Implement priority routing, health checks, failover, captive portal handling and recovery.
+5. Add DNS blocking, traffic accounting, shaping and metered policies.
+6. Introduce lightweight Rust daemon and CLI, package installation/removal and automated tests.
+7. Measure power, optimize energy policy and test unattended operation.
+8. Future optional local storage, backups, offline educational library, media, power monitoring, local API and bootable image. No mandatory graphical dashboard.
+
+## Initial acceptance criteria
+
+- All four WAN devices can be recognized and used individually; simultaneous attachment is validated.
+- LAN SSID, addressing and local services remain stable during WAN changes and total WAN loss.
+- Unplugging or losing the preferred uplink triggers selection of another healthy allowed uplink; recovery is tested.
+- Upstream networks cannot initiate unauthorized access to LAN or management services.
+- Reboot restores configuration without manual intervention except unavoidable upstream authentication or tether activation.
+- CLI reports active uplink, health and useful diagnostics.
+- Power consumption is measured rather than assumed.
+- Installation is documented and reproducible.
+
+## Open decisions
+
+Exact OS release, USB chipsets and interface identifiers, power supply/hub requirements, failover timing, default priority, IPv6 support, captive portal workflow, storage hardware and package build pipeline remain to be validated. This specification records design intent, not tested implementation.
