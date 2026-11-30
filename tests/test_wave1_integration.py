@@ -20,7 +20,7 @@ class WaveOneIntegrationTests(unittest.TestCase):
             (statistics / "rx_bytes").write_text("1234")
             (statistics / "tx_bytes").write_text("5678")
             with patch.object(health, "observe") as observe:
-                def observation(name, target, old):
+                def observation(name, target, old, https_host=None):
                     if name == "wan-wifi":
                         return {"state": "online", "rtt_seconds": 0.02, "packet_loss_ratio": 0.0}
                     return {"state": "absent", "rtt_seconds": None, "packet_loss_ratio": None}

@@ -25,6 +25,22 @@ class HealthTests(unittest.TestCase):
         lease.return_value = ("absent", None)
         self.assertEqual(health.observe("wan-sat", "1.1.1.1", row)["state"], "absent")
 
+    def test_https_evidence_does_not_depend_on_icmp_and_roam_resets_it(self):
+        details = (3, "192.0.2.2", "192.0.2.1", "192.0.2.1")
+        with patch.object(health, "lease", return_value=("unknown", details)), \
+             patch.object(health, "ping", return_value=(None, 1)), \
+             patch.object(health, "dns_ok", return_value=True), \
+             patch.object(health, "https_check", return_value=True) as https, \
+             patch.object(health, "association", return_value="00:00:00:00:00:01") as association:
+            first = health.observe("wan-wifi", "1.1.1.1", {}, "probe.example")
+            second = health.observe("wan-wifi", "1.1.1.1", first, "probe.example")
+            self.assertTrue(second["verified_https"])
+            self.assertEqual(second["state"], "online")
+            https.assert_called_with("wan-wifi", details[1], "1.1.1.1", "probe.example")
+            association.return_value = "00:00:00:00:00:02"
+            self.assertEqual(health.observe("wan-wifi", "1.1.1.1", second, "probe.example")["state"],
+                             "unknown")
+
     @patch.object(health, "lease")
     @patch.object(health, "dns_ok", return_value=True)
     @patch.object(health, "ping", return_value=(0.01, 0))
@@ -33,6 +49,20 @@ class HealthTests(unittest.TestCase):
                              ("absent", None)]
         row = health.observe("wan-sat", "1.1.1.1", {})
         self.assertEqual(row, {"state": "unknown", "rtt_seconds": None, "packet_loss_ratio": None})
+
+    def test_https_binds_source_and_rejects_redirect_without_following(self):
+        with patch.object(health.socket, "socket") as factory, \
+             patch.object(health.ssl, "create_default_context") as context:
+            raw = factory.return_value.__enter__.return_value
+            wrap = context.return_value.wrap_socket
+            tls = wrap.return_value.__enter__.return_value
+            tls.recv.return_value = b"HTTP/1.1 302 Found\r\n"
+            self.assertFalse(health.https_check("eth0", "192.0.2.2", "1.1.1.1", "probe.example"))
+            raw.setsockopt.assert_called_once_with(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, b"eth0\0")
+            raw.bind.assert_called_once_with(("192.0.2.2", 0))
+            raw.connect.assert_called_once_with(("1.1.1.1", 443))
+            wrap.assert_called_once_with(raw, server_hostname="probe.example")
+            tls.sendall.assert_called_once()
 
     @patch.object(health.socket, "socket")
     def test_dns_binds_before_connect_and_rejects_mismatched_transaction(self, socket_factory):

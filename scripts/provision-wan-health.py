@@ -5,6 +5,7 @@ import hashlib
 import ipaddress
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import stat
@@ -36,10 +37,15 @@ class Provisioner:
             (base, "health.py"), (base, "wan-health.env"), (units, SERVICE), (units, TIMER),
         )}
 
-    def payload(self, target):
+    def payload(self, target, https_host=None):
+        environment = f"HEARTH_WAN_PROBE_IPV4={target}\n"
+        if https_host:
+            if not re.fullmatch(r"[a-zA-Z0-9.-]{1,253}", https_host):
+                raise ValueError("Invalid HTTPS probe hostname")
+            environment += f'HEARTH_WAN_HTTPS_ARGS="--https-host {https_host}"\n'
         return {
             "health.py": (ROOT / "wan/health.py").read_bytes(),
-            "wan-health.env": f"HEARTH_WAN_PROBE_IPV4={target}\n".encode(),
+            "wan-health.env": environment.encode(),
             **{name: (ROOT / "config/systemd" / name).read_bytes() for name in (SERVICE, TIMER)},
         }
 
@@ -89,8 +95,8 @@ class Provisioner:
         self.base.rmdir()
         run("/usr/bin/systemctl", "daemon-reload")
 
-    def apply(self, target):
-        data = self.payload(target)
+    def apply(self, target, https_host=None):
+        data = self.payload(target, https_host)
         expected = {name: digest(content) for name, content in data.items()}
         current = self.inventory()
         if current:
@@ -162,6 +168,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("plan", "check", "apply", "rollback"))
     parser.add_argument("--target", type=ipaddress.IPv4Address)
+    parser.add_argument("--https-host", help="approved TLS hostname for the target IPv4")
     args = parser.parse_args()
     if args.mode == "apply" and args.target is None:
         parser.error("apply requires --target")
@@ -173,7 +180,7 @@ def main():
             result = install.check()
             if args.mode == "plan":
                 result.update(missing_native_tools=[tool for tool in TOOLS if not Path(tool).is_file()],
-                              target=str(args.target) if args.target else None,
+                              target=str(args.target) if args.target else None, https_host=args.https_host,
                               files=[str(p) for p in install.paths.values()])
         else:
             if os.geteuid() != 0:
@@ -185,7 +192,7 @@ def main():
             lock_path = install.base.parent / ".captive-deploy.lock"
             with os.fdopen(os.open(lock_path, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600), "a") as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                result = install.apply(args.target) if args.mode == "apply" else install.rollback()
+                result = install.apply(args.target, args.https_host) if args.mode == "apply" else install.rollback()
         print(json.dumps(result, indent=2))
         return int(args.mode == "check" and not result["healthy"])
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
