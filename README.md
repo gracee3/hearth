@@ -28,3 +28,7 @@ The current Pi has a headless networkd baseline, a shared trusted Ethernet/**Hea
 Substitute the existing administrative username. Discovery does not scan nearby networks, change interfaces, install packages, or download updates. Base `--apply` remains unimplemented. Optional pinned browser provisioning supports `--browser --plan`, `--browser --apply`, `--browser --check` and `--browser --rollback`; see the browser provisioning guide.
 
 Tests require only workstation Python: `python3 -m unittest discover -s tests -v`. The optional dashboard uses the Pi's existing Python standard library and locally served HTML/CSS/JS; no frontend build or package download is required.
+
+## Client field testing
+
+Use the [client field test guide](docs/CLIENT_FIELD_TESTS.md) to baseline a Hearth client and diagnose captive portal, DNS, TLS, package downloads and WARP behavior.
