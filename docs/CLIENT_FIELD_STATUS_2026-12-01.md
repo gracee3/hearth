@@ -51,6 +51,8 @@ This verifies Wi-Fi client association, addressing, local gateway reachability a
 
 ## Next checks from trusted Ethernet
 
+**Update: the full Hearth run below now confirms HTTP redirection and WatchGuard certificate substitution. Prioritize the Pi's upstream captive/authorization state and compare the same probes directly on the Pi.**
+
 1. Record the Pi's actual selected WAN, route and captive-portal status; test verified public HTTPS directly from the Pi. Compare that with the successful direct SPL baseline.
 2. Test public DNS resolution through the Pi separately from the now-verified local DNS name. Correlate the client lease with dnsmasq and inspect upstream resolver errors if public resolution fails.
 3. Inspect IPv4 forwarding, the active nftables forwarding/NAT rules and counters for `br-lan` to the actual WAN. Separate a Pi upstream failure from a client forwarding failure before proposing changes.
@@ -61,3 +63,46 @@ No router settings, credentials, trust stores, APT configuration or client profi
 ## Follow-up on direct SPL
 
 After returning to SPL, a repository fetch failed with `Could not resolve hostname github.com: Temporary failure in name resolution`. This is a later observation than the successful baseline and means direct SPL DNS may also be intermittent; it does not establish the cause of the Hearth issue.
+
+## User-run full Hearth check: public TLS failure confirmed
+
+The user subsequently supplied a full `python3 scripts/client-check.py` run on Hearth. Address `10.42.0.165/24`, gateway and DNS `10.42.0.1`, local name resolution and direct UDP/TCP local DNS all passed again. Gateway ICMP returned 3/3 replies, 0% loss, average 5.387 ms.
+
+| Public probe | Result through Hearth |
+| --- | --- |
+| Captive HTTP | HTTP 302 instead of expected 204; redirect destination was not captured |
+| Cloudflare IPv4 HTTPS | curl exit 60: certificate subject `Fireware web CA` does not match `www.cloudflare.com` |
+| Debian archive HTTPS | Same hostname mismatch for `deb.debian.org` |
+| Ubuntu archive HTTPS | Same hostname mismatch for `archive.ubuntu.com` |
+| npm registry HTTPS | Same hostname mismatch for `registry.npmjs.org` |
+| GitHub HTTPS | Same hostname mismatch for `github.com` |
+| OpenSSL evidence for every HTTPS host above | `depth=0 O=WatchGuard, OU=Fireware, CN=Fireware web CA`; verification error 18, self-signed certificate |
+| Optional IPv6 | No public IPv6 route |
+| Optional WARP | Status unavailable: terms-acceptance prompt |
+
+Representative diagnostic excerpt supplied by the user:
+
+```text
+[Captive HTTP]
+HTTP 302
+FAIL: expected HTTP 204
+
+[Public HTTPS IPv4]
+curl: (60) SSL: certificate subject name 'Fireware web CA' does not match target hostname 'www.cloudflare.com'
+
+[TLS evidence (verification required)]
+Connecting to 104.16.123.96
+depth=0 O=WatchGuard, OU=Fireware, CN=Fireware web CA
+verify error:num=18:self-signed certificate
+```
+
+All five tested public HTTPS destinations failed in the same way. Direct SPL previously returned HTTP 204 and verified HTTP 200 for these same services. Public hostname resolution and TCP connectivity progressed far enough to receive certificates on Hearth; this is now a confirmed TLS validation failure along that path, beyond the working local LAN.
+
+The combined redirect and WatchGuard certificate evidence suggests an upstream captive portal or interception/filtering policy affecting Hearth's WAN identity. This is an inference, not a confirmed portal diagnosis: the Pi's current WAN, redirect destination and authorization state were not observed from this client. It is not evidence that the Pi's dashboard certificate causes public HTTPS failures. The user suspects SPL is blocking services including ChatGPT; ChatGPT itself was not probed, and these results demonstrate a broader failure across all tested HTTPS services rather than a confirmed service-specific block.
+
+For the ThinkPad T14 agent on trusted LAN:
+
+1. Identify the Pi's actual WAN and capture the captive HTTP redirect location without following or submitting it. Keep any token-bearing URLs out of committed logs.
+2. Run the same verified HTTPS probes directly on the Pi over that WAN. Inspect Hearth's existing captive detection/approval status and determine whether its upstream session needs authorized sign-in. Direct laptop SPL authorization may differ from the Pi's WAN session.
+3. If a portal requires acceptance, use the existing reviewed Hearth captive flow under the applicable authorization; then repeat the public checks from both Pi and Latitude. Do not disable certificate/hostname verification or install the presented Fireware certificate as a workaround.
+4. If the same certificate persists after valid sign-in, compare another supported WAN and take the evidence to the SPL operator. Investigate service-specific restrictions only after ordinary verified HTTPS works.
