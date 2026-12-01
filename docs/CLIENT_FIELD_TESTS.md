@@ -1,5 +1,7 @@
 # Hearth client field tests
 
+Latest client handoff: [2026-12-01 Latitude observations for the ThinkPad T14 agent](CLIENT_FIELD_STATUS_2026-12-01.md).
+
 Use the Dell Latitude as the client and keep a separate trusted Ethernet session for Pi management. Start with the Dell on Hearth Wi-Fi only, with client VPNs off. Confirm the Pi's actual uplink in the dashboard, at `https://10.42.0.1:8443/`. A Dell on Hearth uses the Pi as its gateway. SPL is the Pi's upstream through Alfa when selected.
 
 ## Handoff for the Dell Codex agent
