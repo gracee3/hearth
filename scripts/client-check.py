@@ -118,6 +118,7 @@ def main():
         ("Ubuntu archive HTTPS", "https://archive.ubuntu.com/ubuntu/", None),
         ("npm registry HTTPS", "https://registry.npmjs.org/@openai%2fcodex", None),
         ("GitHub HTTPS", "https://github.com/", None),
+        ("ChatGPT HTTPS", "https://chatgpt.com/", None),
     ]
     probes.extend(("Custom HTTPS", url, None) for url in args.https_url)
     for label, url, family in probes:

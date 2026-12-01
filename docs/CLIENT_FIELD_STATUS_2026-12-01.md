@@ -1,5 +1,25 @@
 # Latitude client field status — 2026-12-01
 
+## Latest update: Hearth with WARP
+
+The user supplied another full run while on Hearth, with address `10.42.0.165/24`. Public IPv4 and IPv6 routes use `CloudflareWARP` table 65743, and global/tunnel DNS uses `127.0.2.2` and `127.0.2.3`. Wi-Fi link DNS remains `10.42.0.1`. Although `warp-cli status` still prompts for terms acceptance, the route output demonstrates public tunnel routing. These results do not establish that the direct Pi WAN captive/interception issue has been resolved.
+
+| Check | Latest user-supplied result |
+| --- | --- |
+| Gateway ICMP | 3/3 replies; average 4.827 ms |
+| Local system resolver | `getent ahostsv4 hearth.home.arpa` failed, exit 2 |
+| Direct Hearth UDP/TCP DNS | Both returned `10.42.0.1` |
+| Captive HTTP | HTTP 204 over the active public route |
+| Cloudflare IPv4/IPv6 HTTPS | Both HTTP 200 with verified TLS |
+| Debian, Ubuntu and GitHub HTTPS | HTTP 200 with verified TLS |
+| npm registry HTTPS | HTTP 200; timeout after 7 seconds, 8,617,894 of 20,255,296 bytes received |
+| npm OpenSSL follow-up | Verification OK, peer `*.npmjs.org`; no certificate failure |
+| ChatGPT | Not included in this supplied run; now added to the script for subsequent runs |
+
+The npm failure is a bounded full-response transfer timeout, not the prior Fireware certificate failure. The large registry metadata response makes this probe sensitive to transfer speed. System local-name failure despite successful direct DNS suggests resolver selection or WARP DNS interaction; confirm split DNS before changing configuration. Repeat matching public probes with WARP off in a coordinated test to isolate the Pi's direct WAN behavior, and compare local system resolution with and without the tunnel. Preserve TLS verification.
+
+The agent's separate attempted rerun immediately before this supplied output observed SPL addressing (`172.17.1.24`) with WARP routes, so it is not counted as a Hearth retest. The table above records the user's explicit Hearth output.
+
 Handoff to the ThinkPad T14 agent managing the Raspberry Pi over trusted Ethernet. Observations below come from the Latitude; no live Pi state was inspected. Times are America/New_York. The user restored direct SPL Wi-Fi after Hearth did not provide usable connectivity. Leave that client connection in place pending coordinated retesting.
 
 ## Direct SPL baseline
